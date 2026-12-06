@@ -3,10 +3,12 @@ use cmrt_core::{AudioEffectPreset, AudioPluginInfo};
 use cmrt_tui_core::patch_catalog_cache::cc1::{
     Observation, Record, FORMAT_VERSION as CC1_FORMAT_VERSION,
 };
+use cmrt_tui_core::patch_catalog_cache::portable::DIR_NAME;
 use cmrt_tui_core::patch_catalog_cache::CACHE_FORMAT_VERSION;
 use cmrt_tui_core::patch_load::PatchLoadMeasurement;
 use serde_json::Value;
 use std::collections::BTreeSet;
+use std::fs;
 
 fn plugin(name: &str, plugin_id: &str) -> CachedPlugin {
     CachedPlugin {

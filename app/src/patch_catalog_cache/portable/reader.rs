@@ -3,9 +3,10 @@
 //! 別の PC から持ってきた `portable/` も読むので、読めない file は飛ばして残りを使う。
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use cmrt_tui_core::patch_catalog_cache::cc1::Observation;
+use cmrt_tui_core::patch_catalog_cache::portable::patch_files;
 use cmrt_tui_core::patch_catalog_cache::CachedPatch;
 use serde::Deserialize;
 use serde_json::Value;
@@ -13,7 +14,6 @@ use serde_json::Value;
 use super::super::measurement_reuse::Portable;
 use super::super::measurement_store::{DrumKitAssignment, Key, LoadTimes, SfzWeight};
 use super::super::report_progress;
-use super::{INSTRUMENT_DIR, SFZ_DIR};
 
 #[derive(Deserialize)]
 struct File {
@@ -52,29 +52,6 @@ pub(in crate::patch_catalog_cache) fn read(dir: &Path) -> Portable {
         report_progress(format!("portable/ の読めない file・行: {unreadable}件"));
     }
     portable
-}
-
-/// `instrument/<plugin>/*.json` と `sfz/*.json`。effect の file は計測を持たない。
-fn patch_files(dir: &Path) -> Vec<PathBuf> {
-    let mut files = json_files(&dir.join(SFZ_DIR));
-    if let Ok(entries) = fs::read_dir(dir.join(INSTRUMENT_DIR)) {
-        for entry in entries.flatten() {
-            files.extend(json_files(&entry.path()));
-        }
-    }
-    files.sort();
-    files
-}
-
-fn json_files(dir: &Path) -> Vec<PathBuf> {
-    let Ok(entries) = fs::read_dir(dir) else {
-        return Vec::new();
-    };
-    entries
-        .flatten()
-        .map(|entry| entry.path())
-        .filter(|path| path.is_file() && path.extension().is_some_and(|ext| ext == "json"))
-        .collect()
 }
 
 /// 行を読めなければ `None`。

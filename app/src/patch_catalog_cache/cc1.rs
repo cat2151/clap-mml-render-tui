@@ -138,8 +138,11 @@ impl<'a> Library<'a> {
     fn open(info: &'a AudioPluginInfo) -> Result<Self> {
         let entry = load_entry(&info.plugin_path)?;
         let descriptor = select_descriptor(&entry, info.plugin_id.as_deref())?;
-        let version =
-            routing::assessed_version(&descriptor.id, &descriptor.version, &info.plugin_path);
+        let version = cmrt_tui_core::patch_catalog_cache::cc1::version::assessed_version(
+            &descriptor.id,
+            &descriptor.version,
+            &info.plugin_path,
+        );
         Ok(Self {
             info,
             entry,

@@ -7,7 +7,7 @@ mod sibling_binary;
 
 pub use cmrt_server_config::PRIMARY_PLUGIN_PROFILE_NAME;
 pub use core_config::{
-    catalog_notice_lines, catalog_plugins, catalog_plugins_detailed,
+    catalog_notice_lines, catalog_plugin_roots, catalog_plugins, catalog_plugins_detailed,
     catalog_plugins_detailed_with_progress, configured_patch_dirs, core_config_patch_root_dir,
     shared_patch_root_dir, skipped_catalog_plugins, CatalogPlugin, CatalogSkipReason, PatchBase,
     PatchRoot, SkippedCatalogPlugin,
@@ -318,6 +318,17 @@ impl Config {
             }
         }
         Self::load_from_path(&path)
+    }
+
+    /// 既定の config.toml があれば読み、無ければ**作らずに**既定の内容で読む。
+    ///
+    /// cmrt 以外のアプリ（cat-plugin-player 等）が cmrt の設定で plugin を引くための入口。
+    /// 作ると、cmrt が後で生成するはずの app 側の設定を欠いた config.toml が残る。
+    pub fn load_or_default() -> anyhow::Result<Self> {
+        match config_file_path().filter(|path| path.is_file()) {
+            Some(path) => Self::load_from_path(&path),
+            None => Self::from_toml_str(&default_config_content()),
+        }
     }
 
     /// 指定した config.toml をそのまま読む。**既定の置き場を作りに行かない。**

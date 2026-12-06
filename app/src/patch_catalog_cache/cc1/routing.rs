@@ -2,18 +2,16 @@ use std::{collections::HashMap, fs, path::Path};
 
 use anyhow::{bail, ensure, Context, Result};
 use cmrt_core::{AudioPluginInfo, CoreConfig, PluginEntry, RealtimeRenderer};
+use cmrt_tui_core::patch_catalog_cache::cc1::version::{
+    verify_obxf_build, OBXF_PLUGIN_ID as OBXF, OBXF_VERSION,
+};
 use cmrt_tui_core::patch_catalog_cache::cc1::{Observation, RoutingClassification};
 
 mod dexed;
 mod surge;
 
-#[cfg(test)]
-mod tests;
-
 const DEXED: &str = "com.digital-suburban.dexed";
 const JC303: &str = "co.midilab.JC303";
-const OBXF: &str = "org.surge-synth-team.OB-Xf";
-const OBXF_VERSION: &str = "1.0.3.1223e6f";
 const OBXF_REVISION: &str = "1223e6f7b209b9affa91331c26f39d4095a4088e";
 
 pub(super) struct Inspector<'a> {
@@ -147,33 +145,4 @@ fn dexed_wheel(info: &AudioPluginInfo, entry: &PluginEntry) -> Result<String> {
             .context("Dexed state is unavailable")?,
     )?;
     dexed::wheel_without_cc1(&xml)
-}
-
-/// 判定に書き、保存済みの判定を引き当てる鍵にも使う version。OB-Xf の判定は build 識別子まで書くので、
-/// 鍵も同じ値にしないと、保存済みの判定を毎回引き当て損ねる。
-pub(super) fn assessed_version(id: &str, descriptor_version: &str, plugin_path: &str) -> String {
-    if id == OBXF && verify_obxf_build(descriptor_version, plugin_path).is_ok() {
-        OBXF_VERSION.to_string()
-    } else {
-        descriptor_version.to_string()
-    }
-}
-
-fn verify_obxf_build(descriptor_version: &str, plugin_path: &str) -> Result<()> {
-    if descriptor_version == OBXF_VERSION {
-        return Ok(());
-    }
-    // The investigated Windows build advertises 1.0.3 in the descriptor and
-    // embeds the full build identifier it logs on instantiation.
-    ensure!(
-        descriptor_version == "1.0.3" && Path::new(plugin_path).is_file(),
-        "OB-Xf CC1 routing has not been verified for {descriptor_version}"
-    );
-    let binary = fs::read(plugin_path).context("cannot read OB-Xf build identifier")?;
-    let marker = b"1.0.3.1223e6f\0";
-    ensure!(
-        binary.windows(marker.len()).any(|window| window == marker),
-        "OB-Xf CC1 routing has not been verified for this {descriptor_version} build"
-    );
-    Ok(())
 }

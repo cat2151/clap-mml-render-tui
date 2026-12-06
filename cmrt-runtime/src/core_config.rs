@@ -159,10 +159,25 @@ pub fn catalog_plugins_detailed_with_progress(
     cfg: &Config,
     mut before_plugin: impl FnMut(&str),
 ) -> (Vec<CatalogPlugin>, Vec<SkippedCatalogPlugin>) {
-    let installed = installed_plugin_profiles(cfg, &mut before_plugin);
+    let installed = installed_plugin_profiles(cfg, &mut before_plugin, FULL_SCAN);
     before_plugin(crate::PRIMARY_PLUGIN_PROFILE_NAME);
     catalog_plugins_with(cfg, installed)
 }
+
+/// [`catalog_plugins_detailed`] と同じ載せ方・外し方で、音色置き場は roots だけを解決する。
+///
+/// 音色 file を列挙しないので `resolved_patches` は常に `None`（全走査版は Sforzando で十数秒かかる）。
+/// 保存済みの音色の行を route するだけの用途に使う。
+pub fn catalog_plugin_roots(cfg: &Config) -> (Vec<CatalogPlugin>, Vec<SkippedCatalogPlugin>) {
+    let installed = installed_plugin_profiles(cfg, &mut |_| {}, ROOTS_ONLY);
+    assemble_catalog_plugins(primary_catalog_plugin(cfg, ROOTS_ONLY), installed)
+}
+
+/// 音色置き場の解決。全走査版と roots だけの版を、載せる/外すの判定を共有したまま差し替える。
+type Resolve =
+    fn(Option<&str>, &str, Option<&[String]>) -> cmrt_server_config::PatchCatalogResolution;
+const FULL_SCAN: Resolve = cmrt_server_config::resolve_patch_catalog;
+const ROOTS_ONLY: Resolve = cmrt_server_config::resolve_patch_catalog_roots;
 
 /// カタログから外したプラグインだけが要るとき用。
 pub fn skipped_catalog_plugins(cfg: &Config) -> Vec<SkippedCatalogPlugin> {
@@ -196,7 +211,14 @@ fn catalog_plugins_with(
     cfg: &Config,
     installed: Vec<InstalledProfile>,
 ) -> (Vec<CatalogPlugin>, Vec<SkippedCatalogPlugin>) {
-    let mut plugins = vec![primary_catalog_plugin(cfg)];
+    assemble_catalog_plugins(primary_catalog_plugin(cfg, FULL_SCAN), installed)
+}
+
+fn assemble_catalog_plugins(
+    primary: CatalogPlugin,
+    installed: Vec<InstalledProfile>,
+) -> (Vec<CatalogPlugin>, Vec<SkippedCatalogPlugin>) {
+    let mut plugins = vec![primary];
     let mut skipped = Vec::new();
     for InstalledProfile {
         name,
@@ -254,8 +276,8 @@ fn catalog_plugins_with(
 /// **ここだけは音色置き場の実在チェックをしない。** 設定に書かれた dir が無いことは
 /// 設定ミスなので、一覧の収集がエラーになるという今までどおりの振る舞いを残す
 /// （`docs/adr/0005-mixed-catalog-on-by-default.md`）。
-fn primary_catalog_plugin(cfg: &Config) -> CatalogPlugin {
-    let mut resolved = cmrt_server_config::resolve_patch_catalog(
+fn primary_catalog_plugin(cfg: &Config, resolve: Resolve) -> CatalogPlugin {
+    let mut resolved = resolve(
         cfg.plugin_id.as_deref(),
         &cfg.plugin_path,
         cfg.patches_dirs.as_deref(),
@@ -300,6 +322,7 @@ fn primary_catalog_plugin(cfg: &Config) -> CatalogPlugin {
 fn installed_plugin_profiles(
     cfg: &Config,
     before_plugin: &mut impl FnMut(&str),
+    resolve: Resolve,
 ) -> Vec<InstalledProfile> {
     // 既定プラグインが定まらない config では混在させない。`plugin_path` が空なのは
     // 「どのプラグインも指していない」ということで、そもそも entry をロードできない
@@ -312,7 +335,7 @@ fn installed_plugin_profiles(
         .into_iter()
         .map(|(name, profile)| {
             before_plugin(&name);
-            let resolved = cmrt_server_config::resolve_patch_catalog(
+            let resolved = resolve(
                 profile.plugin_id.as_deref(),
                 &profile.plugin_path,
                 profile.patches_dirs.as_deref(),

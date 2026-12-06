@@ -32,18 +32,20 @@ pub(super) fn clamp_session_cursor(cursor: usize, lines_len: usize) -> usize {
 /// パッチ一覧の非同期読み込みを開始し、共有状態ハンドルを返す。
 ///
 /// adapterが生成したvoicingも同じfile cacheから復元し、一覧より先にmemoへ公開する。
-/// TUI起動中に音色fileは走査しない。
+/// TUI起動中に音色fileは走査しない。統合 catalog が無ければ、読む前に `portable/` から作る。
 fn spawn_patch_loader(
+    cfg: Arc<Config>,
     catalog_voicings: CatalogVoicings,
     effect_plugins: EffectPlugins,
 ) -> Arc<Mutex<PatchLoadState>> {
-    // TUIはfile cacheを読むだけ。catalog走査とcache更新は明示的CLIだけが行う。
+    // TUIはfile cacheを読むだけ。catalog走査と計測は明示的CLIだけが行う。
     let patch_load_state = Arc::new(Mutex::new(PatchLoadState::Loading));
     let state_bg = Arc::clone(&patch_load_state);
     std::thread::spawn(move || {
         let loading_started = std::time::Instant::now();
         // 表の取得（ネットワーク）を catalog の読込と並べて、一覧が出るまでの待ちを増やさない。
         let pitch_tracking = std::thread::spawn(crate::pitch_tracking_table::load);
+        let prepare_error = prepare_from_portable(&cfg);
         match crate::patch_catalog_cache::load() {
             Ok(cache) => {
                 let (mut snapshot, cached_voicings) = cache.into_parts();
@@ -59,8 +61,11 @@ fn spawn_patch_loader(
                 log_effect_catalog(&effect_plugins);
             }
             Err(e) => {
+                let portable = prepare_error
+                    .map(|error| format!("。portable/ からも作れません: {error:#}"))
+                    .unwrap_or_default();
                 let message = format!(
-                    "patch catalog cacheを利用できません: {e:#}。`{}` を実行してください",
+                    "patch catalog cacheを利用できません: {e:#}{portable}。`{}` を実行してください",
                     crate::patch_catalog_cache::BUILD_COMMAND
                 );
                 crate::logging::global_log_sink(&format!(
@@ -71,6 +76,33 @@ fn spawn_patch_loader(
         }
     });
     patch_load_state
+}
+
+/// 統合 catalog が無いときだけ `portable/` から作り、取得・変換の件数と所要を log.txt へ残す。
+/// 作れなかったときはそのエラーを返す（続く読込の失敗の案内に添える）。
+fn prepare_from_portable(cfg: &Config) -> Option<anyhow::Error> {
+    use crate::patch_catalog_cache::Prepared;
+    match crate::patch_catalog_cache::prepare_from_portable(cfg) {
+        Ok(Prepared::Existing) => None,
+        Ok(Prepared::Converted(summary)) => {
+            crate::logging::global_log_sink(&format!(
+                "patch-load: event=portable-converted {}",
+                summary.log_line()
+            ));
+            for error in &summary.conversion.version_errors {
+                crate::logging::global_log_sink(&format!(
+                    "patch-load: event=portable-version-error error=\"{error}\""
+                ));
+            }
+            None
+        }
+        Err(error) => {
+            crate::logging::global_log_sink(&format!(
+                "patch-load: event=portable-error error=\"{error:#}\""
+            ));
+            Some(error)
+        }
+    }
 }
 
 /// 実測で音高がついてくる drum percussion 行の音色を、lead へ移す。
@@ -239,7 +271,11 @@ impl<'a> TuiApp<'a> {
         let playback_session = PlaybackSession::new(realtime_play_server);
         // memo は一覧読み込みスレッドと `VoicingState` の両方が持つ（`Arc` 共有）。
         let catalog_voicings = CatalogVoicings::default();
-        let patch_load_state = spawn_patch_loader(catalog_voicings.clone(), effect_plugins.clone());
+        let patch_load_state = spawn_patch_loader(
+            Arc::clone(&cfg_arc),
+            catalog_voicings.clone(),
+            effect_plugins.clone(),
+        );
         let grid_bpm_range =
             bpm_range_from_history(grid_sequencer_bpm_range, super::grid_sequencer::BPM);
         // 設定不足でカタログから外れたプラグインの案内。config は起動中に変わらないので

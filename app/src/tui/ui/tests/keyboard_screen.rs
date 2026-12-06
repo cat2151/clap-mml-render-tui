@@ -171,22 +171,29 @@ fn keyboard_panes_render_the_real_catalog_cache_at_200_columns() {
     let assert_frames_intact = |app: &mut TuiApp<'static>| {
         let buffer = render_buffer(app, 200, 30);
         let symbol = |x: u16, y: u16| buffer.cell((x, y)).unwrap().symbol().to_string();
+        let columns = |y: u16, corner: &str, range: std::ops::Range<u16>| {
+            range
+                .filter(|&x| symbol(x, y) == corner)
+                .collect::<Vec<_>>()
+        };
         // 0 行目: keyboard / Patch selector の外枠 / Effect。
-        for x in [0, 74, 175] {
-            assert_eq!(symbol(x, 0), "┌", "x={x}");
-        }
-        for x in [73, 174, 199] {
-            assert_eq!(symbol(x, 0), "┐", "x={x}");
-        }
-        // 1 行目: Patch selector の内側の Role / Preset / Patches。
-        for x in [75, 94, 118] {
-            assert_eq!(symbol(x, 1), "┌", "x={x}");
-        }
-        assert_eq!(symbol(173, 1), "┐");
+        let outer_left = columns(0, "┌", 0..200);
+        let outer_right = columns(0, "┐", 0..200);
+        assert_eq!(outer_left.len(), 3, "{outer_left:?}");
+        assert_eq!(outer_right.len(), 3, "{outer_right:?}");
+        assert_eq!((outer_left[0], outer_right[2]), (0, 199));
+        // 1 行目: Patch selector の内側の Role / Type / Patches。
+        let selector = outer_left[1] + 1..outer_right[1];
+        let inner_left = columns(1, "┌", selector.clone());
+        let inner_right = columns(1, "┐", selector);
+        assert_eq!(inner_left.len(), 3, "{inner_left:?}");
+        assert_eq!(inner_right.len(), 3, "{inner_right:?}");
+        assert_eq!(inner_left[0], outer_left[1] + 1);
+        assert_eq!(inner_right[2], outer_right[1] - 1);
         let body_rows = (1..30)
             .take_while(|&y| symbol(199, y) == "│")
             .inspect(|&y| {
-                for x in [0, 73, 74, 174, 175, 199] {
+                for &x in outer_left.iter().chain(&outer_right) {
                     assert_eq!(symbol(x, y), "│", "x={x} y={y}");
                 }
             })
@@ -195,11 +202,11 @@ fn keyboard_panes_render_the_real_catalog_cache_at_200_columns() {
         // 内側 3 pane は外枠の 1 行内側で始まり 1 行内側で終わる。
         let inner_last = u16::try_from(body_rows).unwrap();
         for y in 2..inner_last {
-            for x in [75, 93, 94, 117, 118, 173] {
+            for &x in inner_left.iter().chain(&inner_right) {
                 assert_eq!(symbol(x, y), "│", "x={x} y={y}");
             }
         }
-        for x in [75, 94, 118] {
+        for &x in &inner_left {
             assert_eq!(symbol(x, inner_last), "└", "x={x} y={inner_last}");
         }
     };

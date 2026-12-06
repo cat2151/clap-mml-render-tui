@@ -39,3 +39,11 @@ fn build_patch_catalog_cache_takes_kinds_to_remeasure() {
     );
     assert!(parse_cli_from(["cmrt", "build-patch-catalog-cache", "--remeasure", "all"]).is_err());
 }
+
+#[test]
+fn export_portable_subcommand_is_recognized() {
+    assert_eq!(
+        parse_cli_from(["cmrt", "export-portable"]).unwrap(),
+        CliAction::ExportPortable
+    );
+}

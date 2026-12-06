@@ -37,7 +37,7 @@ fn rebuild_full_catalog() {
     assert_eq!(listing.pairs.len(), expected);
     // fixture は `patch-catalog/` の写しで、path はその中の `cache/catalog.json`。
     let root = path.parent().and_then(Path::parent).unwrap();
-    let portable = root.join(super::super::portable::DIR_NAME);
+    let portable = root.join(cmrt_tui_core::patch_catalog_cache::portable::DIR_NAME);
     assert!(
         portable.is_dir(),
         "copy portable/ with the catalog so that no load is measured"

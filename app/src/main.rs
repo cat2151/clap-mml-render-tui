@@ -121,6 +121,20 @@ fn run() -> Result<()> {
         return Ok(());
     }
 
+    // 配置先の項目だけを config.toml から読む。plugin も Config も使わない。
+    if matches!(&action, CliAction::ExportPortable) {
+        let summary = clap_mml_render_tui::patch_catalog_cache::export_portable()?;
+        let message = format!(
+            "portable/ を配置しました: files={} bytes={} path={}",
+            summary.file_count,
+            summary.byte_count,
+            summary.destination.display()
+        );
+        println!("{message}");
+        clap_mml_render_tui::logging::global_log_sink(&format!("export-portable: {message}"));
+        return Ok(());
+    }
+
     if matches!(&action, CliAction::BuildPatchCatalogCache { .. }) {
         clap_mml_render_tui::patch_catalog_cache::report_progress("設定ファイルを読み込みます…");
     }
@@ -261,6 +275,7 @@ fn run() -> Result<()> {
         | CliAction::Check
         | CliAction::InspectBassVoicing(_)
         | CliAction::GuitarArticulationEvents(_)
+        | CliAction::ExportPortable
         | CliAction::ScanLoops => {
             unreachable!()
         }

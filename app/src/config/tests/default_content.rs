@@ -206,3 +206,15 @@ fn default_config_content_omits_removed_daw_size_keys() {
         content
     );
 }
+
+#[test]
+fn default_config_content_shows_export_portable_destination_example() {
+    let content = default_config_content();
+
+    assert!(
+        content.contains("# cat_music_patterns_dir = 'c:/cat-music-patterns'"),
+        "{content}"
+    );
+    let table: toml::Table = toml::from_str(&content).unwrap();
+    assert!(!table.contains_key("cat_music_patterns_dir"));
+}

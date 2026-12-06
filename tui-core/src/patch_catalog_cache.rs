@@ -8,13 +8,32 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use cmrt_runtime::CatalogPlugin;
+use cmrt_runtime::{CatalogPlugin, SkippedCatalogPlugin};
 use serde::{Deserialize, Serialize};
 
 use crate::patch_load::{PatchCatalogSnapshot, PatchLoadMeasurement};
 use crate::patch_plugins::PatchPlugins;
 
+pub mod atomic_write;
 pub mod cc1;
+pub mod portable;
+mod voicings;
+
+pub use voicings::collect_patch_voicings;
+
+/// 統合 catalog に書く注記。plugin の音色 source の注記と、外した plugin の案内。
+pub fn catalog_notes(plugins: &[CatalogPlugin], skipped: &[SkippedCatalogPlugin]) -> Vec<String> {
+    plugins
+        .iter()
+        .flat_map(|plugin| {
+            plugin
+                .source_notices
+                .iter()
+                .map(move |notice| format!("{}: {notice}", plugin.name))
+        })
+        .chain(skipped.iter().map(SkippedCatalogPlugin::notice_line))
+        .collect()
+}
 
 pub const CACHE_FORMAT_VERSION: u32 = 5;
 /// `patch-catalog/` の下は `cache/`（作り直せる生成物）・`portable/`（別の PC へ持って行く）・

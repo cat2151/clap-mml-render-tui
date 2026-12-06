@@ -18,7 +18,7 @@ fn files_carry_no_paths_but_keep_measurements() {
     kit.drum_kit_one_shot_notes = vec![36];
     let fx = effects(&[("Some Effect", "example.some-effect", &["a.preset"])]);
 
-    write(&temp.portable(), &catalog, &cc1_for(&catalog), &fx).unwrap();
+    write(&temp.portable(), &catalog, &cc1_for(&catalog), &fx, None).unwrap();
 
     for relative in files_under(&temp.portable()) {
         let text = fs::read_to_string(temp.portable().join(&relative)).unwrap();
@@ -90,6 +90,7 @@ fn cc1_text_paths_become_relative_to_the_display_base() {
         &catalog,
         &cc1,
         &AudioEffectCatalog::default(),
+        None,
     )
     .unwrap();
 
@@ -123,6 +124,7 @@ fn absolute_display_is_refused() {
         &catalog,
         &cc1_for(&catalog),
         &AudioEffectCatalog::default(),
+        None,
     )
     .unwrap_err();
 
@@ -141,8 +143,30 @@ fn plugin_without_plugin_id_is_refused() {
         &catalog,
         &cc1_for(&catalog),
         &AudioEffectCatalog::default(),
+        None,
     )
     .unwrap_err();
 
     assert!(error.to_string().contains("Unnamed"), "{error:#}");
+}
+
+#[test]
+fn surge_fx_layouts_are_carried_at_the_portable_root_as_is() {
+    let temp = TempDir::new("surge_fx_layouts");
+    let catalog = catalog(&[(surge(), "patches_factory/Leads/Factory Lead.fxp")]);
+    let layouts = b"{\"layouts\":[]}".to_vec();
+
+    write(
+        &temp.portable(),
+        &catalog,
+        &cc1_for(&catalog),
+        &AudioEffectCatalog::default(),
+        Some(layouts.clone()),
+    )
+    .unwrap();
+
+    assert_eq!(
+        fs::read(temp.portable().join(SURGE_FX_LAYOUTS_FILE)).unwrap(),
+        layouts
+    );
 }

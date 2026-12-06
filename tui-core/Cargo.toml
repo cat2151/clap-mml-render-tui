@@ -26,11 +26,14 @@ serde = { version = "1", features = ["derive"] }
 ratatui-textarea = { version = "0.9", features = ["crossterm"] }
 # keyboard の effect chain の段は catalog の JSON 値のまま保存する。
 serde_json = "1"
+# portable/ を cat-music-patterns から取得する。
+ureq = "3"
 
-# メモリ計測（memory モジュール）。プロセス一覧の走査と Working Set / 空き物理メモリの取得。
+# メモリ計測（memory モジュール）と、catalog の file の置き換え（atomic_write）。
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
+    "Win32_Storage_FileSystem",
     "Win32_System_Diagnostics_ToolHelp",
     "Win32_System_ProcessStatus",
     "Win32_System_SystemInformation",

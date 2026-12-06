@@ -33,6 +33,10 @@ pub(super) enum Commands {
         #[arg(long, value_enum, value_delimiter = ',', value_name = "KIND")]
         remeasure: Vec<MeasurementKind>,
     },
+    /// portable/ を config.toml の cat_music_patterns_dir の下の cmrt-portable/ へ丸ごと入れ替えて配置する
+    ///
+    /// 配置した file の一覧を cmrt-portable/index.json に書く。commit・push はしない。
+    ExportPortable,
     /// loop_dirs を走査して WAV ループキャッシュを再構築する
     ScanLoops,
     /// MML 1 本をオフラインでレンダリングして出音を数字で出す（画面を起動しない動作確認）

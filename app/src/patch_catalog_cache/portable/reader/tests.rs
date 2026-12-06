@@ -5,6 +5,7 @@ use cmrt_core::AudioEffectCatalog;
 use cmrt_tui_core::patch_catalog_cache::cc1::{
     Cache as Cc1Cache, Record, RoutingClassification, FORMAT_VERSION as CC1_FORMAT_VERSION,
 };
+use cmrt_tui_core::patch_catalog_cache::portable::SFZ_DIR;
 
 const SURGE: &str = "patches_factory/Leads/Factory Lead.fxp";
 const KIT: &str = "Free Sounds/Drums/kit.sfz";
@@ -47,6 +48,7 @@ fn rows_written_to_portable_read_back_as_measurement_keys_and_values() {
         &catalog,
         &cc1,
         &AudioEffectCatalog::default(),
+        None,
     )
     .unwrap();
     // 壊れた file は飛ばして残りを読む。

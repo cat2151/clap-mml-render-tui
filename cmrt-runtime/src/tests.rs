@@ -425,3 +425,16 @@ fn the_default_config_parses_with_and_without_the_commented_profile() {
     assert!(cfg.plugins.contains_key("Surge XT"));
     assert!(cfg.plugins.contains_key("my_synth"));
 }
+
+#[test]
+fn load_or_default_reads_the_template_without_creating_config_toml() {
+    let path = config_file_path().expect("test app dir");
+    assert!(
+        !path.exists(),
+        "この crate のテストは config.toml を作らない"
+    );
+
+    Config::load_or_default().expect("既定の内容で読める");
+
+    assert!(!path.exists());
+}

@@ -10,7 +10,7 @@ fn installed_catalog_splits_into_files_without_loss() {
     let effects = AudioEffectCatalog::scan(cmrt_core::builtin_effect_plugins());
     let temp = TempDir::new("installed");
 
-    write(&temp.portable(), &catalog, &cc1, &effects).unwrap();
+    write(&temp.portable(), &catalog, &cc1, &effects, None).unwrap();
 
     let mut patch_rows = 0;
     let mut without_cc1 = 0;

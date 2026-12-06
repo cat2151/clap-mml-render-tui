@@ -42,6 +42,7 @@ pub(crate) enum CliAction {
     BuildPatchCatalogCache {
         remeasure: Vec<clap_mml_render_tui::patch_catalog_cache::MeasurementKind>,
     },
+    ExportPortable,
     BuildPitchTracking(BuildPitchTrackingRequest),
     PatchRoles {
         config: Option<PathBuf>,
@@ -320,6 +321,10 @@ where
 
     if let Some(Commands::BuildPatchCatalogCache { remeasure }) = cli.command {
         return wrap(CliAction::BuildPatchCatalogCache { remeasure });
+    }
+
+    if matches!(cli.command, Some(Commands::ExportPortable)) {
+        return wrap(CliAction::ExportPortable);
     }
 
     if let Some(Commands::Kb(args)) = cli.command {

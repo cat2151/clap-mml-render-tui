@@ -11,6 +11,7 @@ fn every_catalog_row_lands_in_exactly_one_file() {
         &catalog,
         &cc1,
         &AudioEffectCatalog::default(),
+        None,
     )
     .unwrap();
 
@@ -39,6 +40,7 @@ fn bundled_and_manually_installed_follow_preset_origin_and_keep_cc1() {
         &catalog,
         &cc1,
         &AudioEffectCatalog::default(),
+        None,
     )
     .unwrap();
 
@@ -77,6 +79,7 @@ fn manually_installed_file_exists_even_when_empty() {
         &catalog,
         &cc1_for(&catalog),
         &AudioEffectCatalog::default(),
+        None,
     )
     .unwrap();
 
@@ -98,6 +101,7 @@ fn sforzando_rows_go_only_to_sfz_library_files() {
         &catalog,
         &cc1_for(&catalog),
         &AudioEffectCatalog::default(),
+        None,
     )
     .unwrap();
 
@@ -135,7 +139,7 @@ fn files_of_a_plugin_removed_from_the_catalog_do_not_survive_a_rebuild() {
     let temp = TempDir::new("stale");
     let first = mixed_catalog();
     let fx = effects(&[("Old Effect", "example.old-effect", &["a.preset"])]);
-    write(&temp.portable(), &first, &cc1_for(&first), &fx).unwrap();
+    write(&temp.portable(), &first, &cc1_for(&first), &fx, None).unwrap();
     assert!(temp.portable().join("instrument").join("Floe").exists());
     assert!(temp.portable().join("effect").join("Old Effect").exists());
 
@@ -145,6 +149,7 @@ fn files_of_a_plugin_removed_from_the_catalog_do_not_survive_a_rebuild() {
         &smaller,
         &cc1_for(&smaller),
         &AudioEffectCatalog::default(),
+        None,
     )
     .unwrap();
 
@@ -180,7 +185,14 @@ fn effect_presets_are_split_by_origin_with_an_empty_counterpart() {
         ),
     ]);
 
-    write(&temp.portable(), &instruments, &cc1_for(&instruments), &fx).unwrap();
+    write(
+        &temp.portable(),
+        &instruments,
+        &cc1_for(&instruments),
+        &fx,
+        None,
+    )
+    .unwrap();
 
     let unlisted = temp.portable().join("effect").join("Unlisted Effect");
     let manually_installed = read(&unlisted.join("manually-installed.json"));

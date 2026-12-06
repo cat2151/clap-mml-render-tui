@@ -3,6 +3,7 @@
 //! 置き場は `patch-catalog/portable/`。別の PC へはこの dir だけを持って行く:
 //! - `instrument/<plugin 名>/{bundled,manually-installed}.json` と `effect/<plugin 名>/{bundled,manually-installed}.json`
 //! - `sfz/<library 名>.json`（Sforzando。sfz library ごとに公式が違うので同梱/手動導入に分けない）
+//! - `surge-fx-param-layouts.json`（構築が `cache/` に書いた Surge XT Effects の parameter cache の写し。あれば）
 //!
 //! 行が 1 件以上ある plugin では `manually-installed.json` を 0 件でも書き、「無い」と「数えていない」を
 //! file の有無で区別する。同梱かどうかは server の `preset_origin` が決め、ここは plugin 名で分岐しない。
@@ -13,34 +14,34 @@
 //! 書くたびに `portable/` を丸ごと作り直し、catalog から消えた plugin の file を残さない。
 
 use std::collections::{BTreeMap, HashMap};
-use std::fs;
-use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use anyhow::{bail, Context, Result};
 use cmrt_core::{AudioEffectCatalog, AudioEffectPluginInfo, PluginKey};
 use cmrt_runtime::{preset_origin, PatchBase, PresetOrigin};
+use cmrt_tui_core::patch_catalog_cache::atomic_write::replace_dir;
 use cmrt_tui_core::patch_catalog_cache::cc1::{Cache as Cc1Cache, Record};
+use cmrt_tui_core::patch_catalog_cache::portable::{
+    EFFECT_DIR, INSTRUMENT_DIR, SFZ_DIR, SURGE_FX_LAYOUTS_FILE,
+};
 use serde::Serialize;
 use serde_json::Value;
 
 use super::{CacheFile, CachedPatch, CachedPlugin};
 
+pub(super) mod export;
 mod reader;
 
 pub(super) use reader::read as read_measurements;
 
-pub(super) const DIR_NAME: &str = "portable";
 const FORMAT_VERSION: u32 = 2;
-const INSTRUMENT_DIR: &str = "instrument";
-const EFFECT_DIR: &str = "effect";
-const SFZ_DIR: &str = "sfz";
 const BUNDLED: &str = "bundled";
 const MANUALLY_INSTALLED: &str = "manually-installed";
 const SFZ_LIBRARY: &str = "sfz-library";
 
 pub(super) fn dir() -> Option<PathBuf> {
-    crate::config::config_app_dir().map(|dir| dir.join("patch-catalog").join(DIR_NAME))
+    crate::config::config_app_dir()
+        .map(|dir| cmrt_tui_core::patch_catalog_cache::portable::dir(&dir))
 }
 
 pub(super) fn write(
@@ -48,9 +49,13 @@ pub(super) fn write(
     catalog: &CacheFile,
     cc1: &Cc1Cache,
     effects: &AudioEffectCatalog,
+    surge_fx_layouts: Option<Vec<u8>>,
 ) -> Result<()> {
     let mut files = instrument_files(catalog, cc1)?;
     files.extend(effect_files(effects)?);
+    if let Some(bytes) = surge_fx_layouts {
+        files.push((PathBuf::from(SURGE_FX_LAYOUTS_FILE), bytes));
+    }
     replace_dir(dir, &files)
 }
 
@@ -371,49 +376,6 @@ fn file_component(name: &str) -> String {
         "_".to_string()
     } else {
         trimmed.to_string()
-    }
-}
-
-/// 隣の一時 dir に全部書いてから入れ替え、途中で失敗しても前回の dir を壊さない。
-fn replace_dir(dir: &Path, files: &[(PathBuf, Vec<u8>)]) -> Result<()> {
-    let staging = dir.with_file_name(format!("{DIR_NAME}.{}.tmp", std::process::id()));
-    let retired = dir.with_file_name(format!("{DIR_NAME}.{}.old", std::process::id()));
-    remove_dir_if_exists(&staging)?;
-    for (relative, bytes) in files {
-        let path = staging.join(relative);
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)
-                .with_context(|| format!("dir を作れません: {}", parent.display()))?;
-        }
-        fs::write(&path, bytes).with_context(|| format!("書けません: {}", path.display()))?;
-    }
-    if files.is_empty() {
-        fs::create_dir_all(&staging)
-            .with_context(|| format!("dir を作れません: {}", staging.display()))?;
-    }
-    remove_dir_if_exists(&retired)?;
-    let had_previous = dir.exists();
-    if had_previous {
-        fs::rename(dir, &retired)
-            .with_context(|| format!("前回の dir を退避できません: {}", dir.display()))?;
-    }
-    if let Err(error) = fs::rename(&staging, dir) {
-        if had_previous {
-            let _ = fs::rename(&retired, dir);
-        }
-        return Err(error).with_context(|| format!("dir を置換できません: {}", dir.display()));
-    }
-    // 残っても次回の構築で消すだけなので、消せなくても失敗にしない。
-    let _ = fs::remove_dir_all(&retired);
-    Ok(())
-}
-
-fn remove_dir_if_exists(dir: &Path) -> Result<()> {
-    match fs::remove_dir_all(dir) {
-        Err(error) if error.kind() != ErrorKind::NotFound => {
-            Err(error).with_context(|| format!("dir を消せません: {}", dir.display()))
-        }
-        _ => Ok(()),
     }
 }
 

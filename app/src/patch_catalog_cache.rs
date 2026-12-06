@@ -28,10 +28,16 @@ mod sfz_weights;
 mod source_cache;
 
 use cache_writer::{replace_file, write_cache};
+use cmrt_tui_core::patch_catalog_cache::{catalog_notes, collect_patch_voicings};
 pub use measurement_store::MeasurementKind;
-use patch_metadata::{collect_patch_voicings, describe_patches};
+use patch_metadata::describe_patches;
+pub use portable::export::{
+    default_config_block as export_portable_config_block, export_portable, ExportSummary,
+};
 pub use progress::report as report_progress;
 
+use cmrt_tui_core::patch_catalog_cache::portable as portable_import;
+pub use cmrt_tui_core::patch_catalog_cache::portable::Prepared;
 pub use cmrt_tui_core::patch_catalog_cache::{load_from, LoadedPatchCatalogCache};
 use cmrt_tui_core::patch_catalog_cache::{
     CacheFile, CachedPatch, CachedPlugin, CACHE_FORMAT_VERSION, CACHE_RELATIVE_PATH,
@@ -227,7 +233,20 @@ fn build_catalog(
             "plugin ごとの同梱/手動導入 file を保存: {}",
             paths.portable.display()
         ),
-        || portable::write(&paths.portable, &cache, &cc1_cache, effects),
+        || {
+            // Surge XT Effects が無い PC では構築が書かないので、無ければ portable/ にも入れない。
+            let surge_fx_layouts = std::fs::read(path.with_file_name(
+                cmrt_tui_core::patch_catalog_cache::portable::SURGE_FX_LAYOUTS_FILE,
+            ))
+            .ok();
+            portable::write(
+                &paths.portable,
+                &cache,
+                &cc1_cache,
+                effects,
+                surge_fx_layouts,
+            )
+        },
     )?;
     print_sfz_distribution(&cache);
     Ok(BuildSummary {
@@ -267,22 +286,22 @@ fn print_sfz_distribution(cache: &CacheFile) {
     }
 }
 
+/// 統合 catalog が無ければ `portable/` から作る（無ければ cat-music-patterns から取得する）。
+/// 取得と plugin の DLL 読込があるので UI thread で呼ばないこと。
+pub fn prepare_from_portable(cfg: &Config) -> Result<Prepared> {
+    let app_dir = crate::config::config_app_dir().context("アプリ保存先を取得できません")?;
+    let source = if cfg!(test) && std::env::var_os(portable_import::SOURCE_ENV).is_none() {
+        // テストは本番 URL へ出ない。無い dir を指して取得を即座に失敗させる。
+        portable_import::Source::Dir(app_dir.join("no-portable-source"))
+    } else {
+        portable_import::Source::from_env()
+    };
+    portable_import::prepare(cfg, &app_dir, &source)
+}
+
 pub fn load() -> Result<LoadedPatchCatalogCache> {
     let path = cache_file_path().context("patch catalog cacheの保存先を取得できません")?;
     load_from(&path)
-}
-
-fn catalog_notes(plugins: &[CatalogPlugin], skipped: &[SkippedCatalogPlugin]) -> Vec<String> {
-    plugins
-        .iter()
-        .flat_map(|plugin| {
-            plugin
-                .source_notices
-                .iter()
-                .map(move |notice| format!("{}: {notice}", plugin.name))
-        })
-        .chain(skipped.iter().map(SkippedCatalogPlugin::notice_line))
-        .collect()
 }
 
 #[cfg(test)]

@@ -15,9 +15,11 @@ pub fn load() -> anyhow::Result<Config> {
 }
 
 pub fn default_config_content() -> String {
-    cmrt_runtime::default_config_content_with_app_settings(
-        &crate::config_editor::default_config_editor_block(),
-    )
+    cmrt_runtime::default_config_content_with_app_settings(&format!(
+        "{}\n{}",
+        crate::config_editor::default_config_editor_block(),
+        crate::patch_catalog_cache::export_portable_config_block()
+    ))
 }
 
 pub fn config_app_dir() -> Option<PathBuf> {

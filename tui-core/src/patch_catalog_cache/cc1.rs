@@ -6,6 +6,8 @@ use anyhow::{ensure, Context, Result};
 use cmrt_core::PatchRef;
 use serde::{Deserialize, Serialize};
 
+pub mod version;
+
 pub const FILE_NAME: &str = "cc1.json";
 pub const FORMAT_VERSION: u32 = 2;
 
