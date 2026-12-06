@@ -12,6 +12,7 @@
 0029 は `cmrt.exe` と2つのサーバーの exe を静的リンクの zip にし、CI で毎日公開すること。
 0030 は patch selector の Preset 欄を画面では `Type` と呼び、保存形式とコードの名前は変えないこと。
 0031 は音色を表示名で持ち、MML と live IPC へ出す境界で `<パス><拡張子>:<タグ>` にすること。
+0032 は catalog 構築で plugin ごとに同梱と手動導入を分けた file も書くこと。
 現行の操作と設定は、各画面の `?` help、生成される `config.toml`、`cmrt --help` にある。
 
 ここに載っている実装はすべて完了済み。
@@ -53,3 +54,4 @@ play-server 側（プラグインの実測仕様・実行時の設計）は
 | [0029](0029-daily-static-crt-release.md) | `cmrt.exe` と2つのサーバーの exe を静的リンクの zip にし、CI で毎日公開する |
 | [0030](0030-patch-selector-type-pane-label.md) | patch selector の Preset 欄は画面では `Type` と呼び、保存形式とコードは `preset` のまま |
 | [0031](0031-tui-holds-display-names-and-writes-wire.md) | 音色は表示名で持ち、MML 先頭 JSON（キー `"patch"`）と live IPC へ出す境界で wire（`<パス><拡張子>:<タグ>`）にする |
+| [0032](0032-per-plugin-catalog-files.md) | catalog 構築で、統合 catalog と同じ行から plugin ごとに同梱と手動導入を分けた file（`by-plugin/`）も書く |

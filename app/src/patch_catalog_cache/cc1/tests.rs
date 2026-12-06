@@ -46,6 +46,7 @@ fn rebuild_full_catalog() {
         path.with_file_name("sources.json"),
         plugins,
         &[],
+        &cmrt_core::AudioEffectCatalog::default(),
     )
     .unwrap();
     println!(

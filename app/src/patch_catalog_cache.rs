@@ -12,6 +12,7 @@ use measurements::collect_patch_load_measurements;
 #[cfg(test)]
 use measurements::{estimate_eta, format_eta, measure_patch_loads};
 
+mod by_plugin;
 mod cache_writer;
 mod drum_kits;
 mod effect_parameters;
@@ -76,7 +77,10 @@ pub fn build_and_save(cfg: &Config) -> Result<BuildSummary> {
             |name| report_progress(format!("  {name}: 音色 source を探索します…")),
         ))
     })?;
-    build_catalog(cfg, path, source_path, plugins, &skipped)
+    let effects = progress::run("effect plugin の preset 一覧を走査", || {
+        Ok(cmrt_core::AudioEffectCatalog::discover())
+    })?;
+    build_catalog(cfg, path, source_path, plugins, &skipped, &effects)
 }
 
 fn build_catalog(
@@ -85,6 +89,7 @@ fn build_catalog(
     source_path: PathBuf,
     plugins: Vec<CatalogPlugin>,
     skipped: &[SkippedCatalogPlugin],
+    effects: &cmrt_core::AudioEffectCatalog,
 ) -> Result<BuildSummary> {
     // scanが終わった時点でserver用の小さい結果を確定する。後続の全patch load計測が
     // 失敗しても、次のserver起動で同じcatalog scanを繰り返させない。
@@ -196,15 +201,25 @@ fn build_catalog(
             catalog_notes,
         })
     })?;
-    let publish_cc1 = progress::run(
+    let cc1_cache = progress::run(
         "全音色の CC1 を調査し、判定 JSON を準備",
-        || cc1::prepare(&path, &cache),
+        || cc1::collect(&cache),
     )?;
     progress::run(
         &format!("patch catalog cache を保存: {}", path.display()),
         || write_cache(&path, &cache),
     )?;
-    progress::run("CC1 判定を cc1.json に保存", publish_cc1)?;
+    progress::run("CC1 判定を cc1.json に保存", || {
+        cc1::write(&path, &cc1_cache)
+    })?;
+    let by_plugin_path = by_plugin::dir_next_to(&path);
+    progress::run(
+        &format!(
+            "plugin ごとの同梱/手動導入 file を保存: {}",
+            by_plugin_path.display()
+        ),
+        || by_plugin::write(&path, &cache, &cc1_cache, effects),
+    )?;
     // 残っても次回の構築で同じ結果として読まれるだけなので、消せなくても失敗にしない。
     let _ = fs::remove_file(&log_path);
     for line in sfz_weights::distribution_lines(&load_measurements, &sfz_weight_failures) {

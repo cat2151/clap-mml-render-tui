@@ -21,16 +21,12 @@ pub use worker::{run_cc1_worker, CC1_WORKER_COMMAND};
 #[cfg(test)]
 mod tests;
 
-pub(super) fn prepare(
-    catalog_path: &Path,
-    catalog: &CacheFile,
-) -> Result<impl FnOnce() -> Result<()>> {
+pub(super) fn write(catalog_path: &Path, cache: &Cache) -> Result<()> {
     let path = catalog_path.with_file_name(FILE_NAME);
-    let bytes = serde_json::to_vec_pretty(&collect(catalog)?)?;
-    Ok(move || cache_writer::write_bytes(&path, &bytes))
+    cache_writer::write_bytes(&path, &serde_json::to_vec_pretty(cache)?)
 }
 
-fn collect(catalog: &CacheFile) -> Result<Cache> {
+pub(super) fn collect(catalog: &CacheFile) -> Result<Cache> {
     let plugins =
         PatchPlugins::from_catalog(catalog.plugins.iter().cloned().map(Into::into).collect());
     let mut groups = BTreeMap::new();

@@ -28,6 +28,9 @@ pub use sibling_binary::{
     PLAY_SERVER_REPO_DIR_NAME,
 };
 
+// preset が plugin 同梱か手動導入かの判定表は play server repo 側が単一ソース。
+pub use cmrt_server_config::{preset_origin, PresetOrigin};
+
 // サーバー側の既定値（port と worker 数）は play server repo 側が単一ソース。
 pub use cmrt_server_config::{
     DEFAULT_APP_HTTP_BASE_URL, DEFAULT_APP_HTTP_SERVER_PORT, DEFAULT_OFFLINE_RENDER_SERVER_PORT,
