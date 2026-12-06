@@ -1,8 +1,13 @@
+use super::super::CacheFile;
 use super::*;
-use std::{fs, path::PathBuf, time::Instant};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    time::Instant,
+};
 
 #[test]
-#[ignore = "requires an isolated CMRT_CC1_TEST_CATALOG copied from the installed catalog"]
+#[ignore = "requires an isolated CMRT_CC1_TEST_CATALOG copied from the installed catalog with its portable/"]
 fn rebuild_full_catalog() {
     let path = fixture_path();
     let cache: CacheFile = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
@@ -29,21 +34,24 @@ fn rebuild_full_catalog() {
         );
     }
     let listing = cmrt_tui_core::patches::collect_patch_listing_from_catalog(&plugins).unwrap();
-    let previous = super::super::previous_measurements::read(&path);
-    let (reused, unmeasured) =
-        super::super::previous_measurements::partition(&listing.pairs, previous);
     assert_eq!(listing.pairs.len(), expected);
+    // fixture は `patch-catalog/` の写しで、path はその中の `cache/catalog.json`。
+    let root = path.parent().and_then(Path::parent).unwrap();
+    let portable = root.join(super::super::portable::DIR_NAME);
     assert!(
-        unmeasured.is_empty(),
-        "isolated rebuild should reuse all load results; first missing: {:?}",
-        unmeasured.first(),
+        portable.is_dir(),
+        "copy portable/ with the catalog so that no load is measured"
     );
-    assert_eq!(reused.len(), expected);
     let started = Instant::now();
     let summary = super::super::build_catalog(
         &cmrt_runtime::Config::default(),
-        path.clone(),
-        path.with_file_name("sources.json"),
+        &super::super::BuildPaths {
+            catalog: path.clone(),
+            sources: path.with_file_name("sources.json"),
+            measurements: root.join("measurements"),
+            portable,
+        },
+        &[],
         plugins,
         &[],
         &cmrt_core::AudioEffectCatalog::default(),
@@ -107,7 +115,7 @@ fn fixture_path() -> PathBuf {
     let path = PathBuf::from(std::env::var_os("CMRT_CC1_TEST_CATALOG").unwrap());
     let canonical = fs::canonicalize(&path).unwrap();
     if let Some(live) = cmrt_runtime::config_app_dir()
-        .and_then(|dir| fs::canonicalize(dir.join("patch-catalog")).ok())
+        .and_then(|dir| fs::canonicalize(dir.join("patch-catalog").join("cache")).ok())
     {
         assert_ne!(
             canonical.parent(),

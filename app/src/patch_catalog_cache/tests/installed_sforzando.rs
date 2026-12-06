@@ -40,7 +40,7 @@ fn listing_pairs(plugin: &CatalogPlugin) -> Vec<(String, String)> {
 /// `CMRT_TEST_SFORZANDO_DISPLAYS_OUT` を渡すと display の一覧を 1 行 1 件で書き出す。
 #[test]
 #[ignore = "installed Sforzando is required: set CMRT_TEST_SFORZANDO_CLAP"]
-fn installed_sforzando_displays_start_with_their_root_folder_name() {
+fn installed_sforzando_displays_start_with_their_root_label() {
     let Some(clap) = std::env::var("CMRT_TEST_SFORZANDO_CLAP").ok() else {
         eprintln!("skip: CMRT_TEST_SFORZANDO_CLAP is not set");
         return;
@@ -49,16 +49,7 @@ fn installed_sforzando_displays_start_with_their_root_folder_name() {
     let PatchBase::PerRoot(roots) = &sforzando.base else {
         panic!("Sforzando base should be per root: {:?}", sforzando.base);
     };
-    let root_names: Vec<String> = roots
-        .iter()
-        .map(|root| {
-            Path::new(root)
-                .file_name()
-                .unwrap()
-                .to_string_lossy()
-                .into_owned()
-        })
-        .collect();
+    let root_names: Vec<String> = roots.iter().map(|root| root.label.clone()).collect();
 
     let pairs = listing_pairs(&sforzando);
     let mut per_root = BTreeMap::<String, usize>::new();
@@ -66,7 +57,7 @@ fn installed_sforzando_displays_start_with_their_root_folder_name() {
         let first = display.split('/').next().unwrap();
         assert!(
             root_names.iter().any(|name| name == first),
-            "display should start with a root folder name {root_names:?}: {display}"
+            "display should start with a root label {root_names:?}: {display}"
         );
         assert!(
             !Path::new(display).is_absolute() && !display.contains(':'),

@@ -17,7 +17,9 @@ use crate::patch_plugins::PatchPlugins;
 pub mod cc1;
 
 pub const CACHE_FORMAT_VERSION: u32 = 5;
-pub const CACHE_RELATIVE_PATH: &str = "patch-catalog/catalog.json";
+/// `patch-catalog/` の下は `cache/`（作り直せる生成物）・`portable/`（別の PC へ持って行く）・
+/// `measurements/`（計測の作業用）に分ける。
+pub const CACHE_RELATIVE_PATH: &str = "patch-catalog/cache/catalog.json";
 
 pub struct LoadedPatchCatalogCache {
     snapshot: PatchCatalogSnapshot,

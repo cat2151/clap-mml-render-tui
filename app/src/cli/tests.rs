@@ -1,5 +1,6 @@
 use super::*;
 
+mod build_patch_catalog_cache;
 mod play_server;
 
 #[test]
@@ -63,14 +64,6 @@ fn build_pitch_tracking_subcommand_takes_the_output_path() {
         )
     );
     assert!(parse_cli_from(["cmrt", "build-pitch-tracking"]).is_err());
-}
-
-#[test]
-fn build_patch_catalog_cache_subcommand_is_recognized() {
-    assert_eq!(
-        parse_cli_from(["cmrt", "build-patch-catalog-cache"]).unwrap(),
-        CliAction::BuildPatchCatalogCache
-    );
 }
 
 /// 診断の `--config` は省略でき、渡せばそのパスがそのまま届く。

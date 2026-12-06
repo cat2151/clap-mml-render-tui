@@ -11,7 +11,7 @@ use cmrt_runtime::CatalogPlugin;
 use serde::Serialize;
 
 const FORMAT_VERSION: u32 = 1;
-const CACHE_RELATIVE_PATH: &str = "patch-catalog/sources.json";
+const CACHE_RELATIVE_PATH: &str = "patch-catalog/cache/sources.json";
 
 #[derive(Serialize)]
 struct SourceCache<'a> {

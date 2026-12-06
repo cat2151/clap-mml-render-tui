@@ -31,7 +31,8 @@ fn saves_external_layouts_and_preserves_cache_on_invalid_input() {
 #[ignore = "requires CMRT_TEST_SURGE_APP_DIR and an installed Surge XT Effects"]
 fn installed_catalog_and_parameter_cache_restore() {
     let app = std::path::PathBuf::from(std::env::var("CMRT_TEST_SURGE_APP_DIR").unwrap());
-    super::super::load_from(&app.join("patch-catalog/catalog.json")).unwrap();
+    super::super::load_from(&app.join(cmrt_tui_core::patch_catalog_cache::CACHE_RELATIVE_PATH))
+        .unwrap();
     let layouts =
         cmrt_core::surge_fx_preset::read_param_layouts(&app.join(PARAM_LAYOUT_CACHE_RELATIVE_PATH))
             .unwrap();

@@ -21,7 +21,12 @@ fn sforzando(root: &Path) -> CatalogPlugin {
         name: "Sforzando".to_string(),
         plugin_path: "C:/sforzando.clap".to_string(),
         plugin_id: Some(cmrt_runtime::SFORZANDO_PLUGIN_ID.to_string()),
-        base: cmrt_runtime::PatchBase::per_root(&roots),
+        base: cmrt_runtime::PatchBase::per_root(
+            roots
+                .iter()
+                .map(|dir| cmrt_runtime::PatchRoot::named_by_folder(dir))
+                .collect(),
+        ),
         dirs: roots,
         resolved_patches: None,
         source_notices: Vec::new(),

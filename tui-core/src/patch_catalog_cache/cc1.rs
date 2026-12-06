@@ -91,6 +91,16 @@ pub enum Observation {
 }
 
 impl Observation {
+    /// 調べた plugin の version。CLAP を開けず version が分からなかった失敗は `None`。
+    pub fn plugin_version(&self) -> Option<&str> {
+        match self {
+            Self::Routing { plugin_version, .. } | Self::Audio { plugin_version, .. } => {
+                Some(plugin_version)
+            }
+            Self::MeasurementFailed { plugin_version, .. } => plugin_version.as_deref(),
+        }
+    }
+
     fn pitch_change_likely(&self) -> bool {
         match self {
             Self::Routing { classification, .. } => matches!(

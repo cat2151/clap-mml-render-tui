@@ -13,6 +13,8 @@
 0030 は patch selector の Preset 欄を画面では `Type` と呼び、保存形式とコードの名前は変えないこと。
 0031 は音色を表示名で持ち、MML と live IPC へ出す境界で `<パス><拡張子>:<タグ>` にすること。
 0032 は catalog 構築で plugin ごとに同梱と手動導入を分けた file も書くこと。
+0033 は時間のかかる計測を計測データに貯め、`portable/` と統合 catalog をそこから毎回作ること。
+0034 は `patch-catalog/` を `cache/`・`portable/`・`measurements/` に分けること。
 現行の操作と設定は、各画面の `?` help、生成される `config.toml`、`cmrt --help` にある。
 
 ここに載っている実装はすべて完了済み。
@@ -54,4 +56,6 @@ play-server 側（プラグインの実測仕様・実行時の設計）は
 | [0029](0029-daily-static-crt-release.md) | `cmrt.exe` と2つのサーバーの exe を静的リンクの zip にし、CI で毎日公開する |
 | [0030](0030-patch-selector-type-pane-label.md) | patch selector の Preset 欄は画面では `Type` と呼び、保存形式とコードは `preset` のまま |
 | [0031](0031-tui-holds-display-names-and-writes-wire.md) | 音色は表示名で持ち、MML 先頭 JSON（キー `"patch"`）と live IPC へ出す境界で wire（`<パス><拡張子>:<タグ>`）にする |
-| [0032](0032-per-plugin-catalog-files.md) | catalog 構築で、統合 catalog と同じ行から plugin ごとに同梱と手動導入を分けた file（`by-plugin/`）も書く |
+| [0032](0032-per-plugin-catalog-files.md) | catalog 構築で、統合 catalog と同じ行から plugin ごとに同梱と手動導入を分けた file（`portable/`）も、パスを除いて書く |
+| [0033](0033-measurements-feed-portable-and-catalog.md) | 時間のかかる計測は種類ごとの JSONL（計測データ）に貯めて無い行だけ測り、`portable/` と統合 catalog はそこから毎回作る。`portable/` から計測データへ取り込める |
+| [0034](0034-patch-catalog-layout.md) | `patch-catalog/` を `cache/`（生成物）・`portable/`（別の PC へ持って行く）・`measurements/`（計測の作業用）に分ける |

@@ -4,6 +4,7 @@ use clap::Subcommand;
 use std::path::PathBuf;
 
 use super::keyboard_args::KeyboardArgs;
+use clap_mml_render_tui::patch_catalog_cache::MeasurementKind;
 
 #[derive(Debug, Subcommand)]
 pub(super) enum Commands {
@@ -24,7 +25,14 @@ pub(super) enum Commands {
         output: PathBuf,
     },
     /// TUIが読むpatch catalog cacheを現在のconfigから再構築する
-    BuildPatchCatalogCache,
+    ///
+    /// 時間のかかる計測は計測データに貯めた結果と portable/ の結果を使い、どちらにも無い音色だけを測る。
+    BuildPatchCatalogCache {
+        /// この種類の計測データを消し、portable/ からも取り込まずに全音色を測り直す。
+        /// 計測のやり方を変えたときに使う。複数指定できる（`--remeasure load,cc1` か繰り返し）
+        #[arg(long, value_enum, value_delimiter = ',', value_name = "KIND")]
+        remeasure: Vec<MeasurementKind>,
+    },
     /// loop_dirs を走査して WAV ループキャッシュを再構築する
     ScanLoops,
     /// MML 1 本をオフラインでレンダリングして出音を数字で出す（画面を起動しない動作確認）

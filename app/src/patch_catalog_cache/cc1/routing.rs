@@ -7,6 +7,9 @@ use cmrt_tui_core::patch_catalog_cache::cc1::{Observation, RoutingClassification
 mod dexed;
 mod surge;
 
+#[cfg(test)]
+mod tests;
+
 const DEXED: &str = "com.digital-suburban.dexed";
 const JC303: &str = "co.midilab.JC303";
 const OBXF: &str = "org.surge-synth-team.OB-Xf";
@@ -144,6 +147,16 @@ fn dexed_wheel(info: &AudioPluginInfo, entry: &PluginEntry) -> Result<String> {
             .context("Dexed state is unavailable")?,
     )?;
     dexed::wheel_without_cc1(&xml)
+}
+
+/// 判定に書き、保存済みの判定を引き当てる鍵にも使う version。OB-Xf の判定は build 識別子まで書くので、
+/// 鍵も同じ値にしないと、保存済みの判定を毎回引き当て損ねる。
+pub(super) fn assessed_version(id: &str, descriptor_version: &str, plugin_path: &str) -> String {
+    if id == OBXF && verify_obxf_build(descriptor_version, plugin_path).is_ok() {
+        OBXF_VERSION.to_string()
+    } else {
+        descriptor_version.to_string()
+    }
 }
 
 fn verify_obxf_build(descriptor_version: &str, plugin_path: &str) -> Result<()> {

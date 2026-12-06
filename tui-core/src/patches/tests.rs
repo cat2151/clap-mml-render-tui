@@ -251,13 +251,14 @@ fn adapter_resolved_paths_are_used_without_rescanning_vendor_files() {
     let _ = std::fs::remove_dir_all(root);
 }
 
-/// 置き場どうしに共通の親が無い（別ドライブ相当）ときも、display は置き場のフォルダ名で始まる。
+/// 置き場どうしに共通の親が無い（別ドライブ相当）ときも、display は置き場のラベルで始まり、
+/// フォルダ名には依存しない。
 #[test]
-fn per_root_display_starts_with_each_root_folder_name() {
+fn per_root_display_starts_with_each_root_label() {
     let root = std::env::temp_dir().join(format!("cmrt_per_root_display_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
-    let user_bank = root.join("drive_a").join("sfz");
-    let installed = root.join("drive_b").join("Plogue").join("Free Sounds");
+    let user_bank = root.join("drive_a").join("samples");
+    let installed = root.join("drive_b").join("Plogue").join("FreeSoundsDir");
     std::fs::create_dir_all(user_bank.join("VSCO")).unwrap();
     std::fs::create_dir_all(installed.join("Programs")).unwrap();
     std::fs::write(user_bank.join("VSCO").join("Harp.sfz"), b"<region>").unwrap();
@@ -277,7 +278,16 @@ fn per_root_display_starts_with_each_root_folder_name() {
         name: "per-root fixture".to_string(),
         plugin_path: "adapter.clap".to_string(),
         plugin_id: Some("org.example.adapter".to_string()),
-        base: PatchBase::per_root(&dirs),
+        base: PatchBase::per_root(
+            ["sfz", "Free Sounds"]
+                .iter()
+                .zip(&dirs)
+                .map(|(label, dir)| cmrt_runtime::PatchRoot {
+                    label: label.to_string(),
+                    dir: dir.clone(),
+                })
+                .collect(),
+        ),
         dirs,
         resolved_patches: Some(vec![harp.clone(), piano.clone()]),
         source_notices: Vec::new(),

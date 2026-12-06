@@ -11,7 +11,7 @@
 //! stdout/stderr へ直接書くと alternate screen 中の TUI 描画を壊すため、表示とログ保存は
 //! app 側の overlay / 注入済み log sink に任せる。
 
-pub use cmrt_server_config::{shared_patch_root_dir, PatchBase};
+pub use cmrt_server_config::{shared_patch_root_dir, PatchBase, PatchRoot};
 
 use std::path::PathBuf;
 

@@ -15,7 +15,7 @@
   `[plugins.Sforzando] patches_dirs` は使わない。state の `Slot` は bank 座標しか持たず、ARIA に
   登録されていない場所の SFZ は一覧に出せても鳴らせないため。canonical path が検証済み program に
   対応する SFZ だけを返す
-- display value は音色置き場ごとの親から相対化した `.sfz` path（先頭要素が置き場のフォルダ名。
+- display value は先頭要素を音色置き場のラベルにした `.sfz` path（ラベルはフォルダ名でなく ARIA の登録から決める。
   [0006](0006-per-profile-relative-base.md) の「Sforzando は置き場ごと」）。基点は resolver が
   `PatchCatalogResolution.base` で返し、TUI は plugin 名で分岐しない
 
@@ -49,5 +49,5 @@ process）では stderr、TUI process では app が注入した非同期 sink �
 - `tui-core/src/patch_plugins/tests.rs::five_plugin_catalog_routes_sfz_only_to_sforzando`
 - `app/src/tui/tests/sforzando_screens.rs`
 - `app/src/patch_catalog_cache/tests/installed_sforzando.rs`（ignored、`CMRT_TEST_SFORZANDO_CLAP`）
-  — 実機の全 Sforzando display が置き場のフォルダ名で始まり、実在ファイルへ解決される
+  — 実機の全 Sforzando display が置き場のラベルで始まり、実在ファイルへ解決される
 - `cmrt-runtime/src/core_config/tests.rs::adapter_reports_config_and_program_source_failures_together`

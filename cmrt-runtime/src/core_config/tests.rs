@@ -386,8 +386,10 @@ fn the_default_plugin_is_never_reported_as_skipped() {
 #[test]
 fn installed_plugin_keeps_the_base_decided_by_the_catalog_resolver() {
     let cfg = config_with_patch_dirs(r#"patches_dirs = ["/opt/surge/patches_factory"]"#);
-    let dirs = vec!["C:/Banks/TableWarp2".to_string(), "D:/libs/sfz".to_string()];
-    let base = PatchBase::per_root(&dirs);
+    let base = PatchBase::per_root(vec![
+        cmrt_server_config::PatchRoot::named_by_folder("C:/Banks/TableWarp2"),
+        cmrt_server_config::PatchRoot::named_by_folder("D:/libs/sfz"),
+    ]);
     let (plugins, skipped) = catalog_plugins_with(
         &cfg,
         vec![InstalledProfile {

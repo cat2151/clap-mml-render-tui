@@ -13,13 +13,13 @@ pub(crate) fn load() -> Result<PitchTrackingTable> {
     load_in(&config_dir)
 }
 
-/// `config_dir` 配下の `patch-catalog/` を cache にして読む。
+/// `config_dir` 配下の `patch-catalog/cache/` を cache にして読む。
 pub(crate) fn load_in(config_dir: &Path) -> Result<PitchTrackingTable> {
     let source = CachedSource::new(
         "pitch-tracking",
         config_dir,
         PITCH_TRACKING_URL.to_string(),
-        &format!("patch-catalog/{PITCH_TRACKING_FILE}"),
+        &format!("patch-catalog/cache/{PITCH_TRACKING_FILE}"),
     );
     if let Err(error) = source.refresh(&Mutex::new(()), validate) {
         crate::logging::global_log_sink(&format!(

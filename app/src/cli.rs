@@ -39,7 +39,9 @@ pub(crate) enum CliAction {
     BuildVoicingCache {
         force: bool,
     },
-    BuildPatchCatalogCache,
+    BuildPatchCatalogCache {
+        remeasure: Vec<clap_mml_render_tui::patch_catalog_cache::MeasurementKind>,
+    },
     BuildPitchTracking(BuildPitchTrackingRequest),
     PatchRoles {
         config: Option<PathBuf>,
@@ -316,8 +318,8 @@ where
         }));
     }
 
-    if matches!(cli.command, Some(Commands::BuildPatchCatalogCache)) {
-        return wrap(CliAction::BuildPatchCatalogCache);
+    if let Some(Commands::BuildPatchCatalogCache { remeasure }) = cli.command {
+        return wrap(CliAction::BuildPatchCatalogCache { remeasure });
     }
 
     if let Some(Commands::Kb(args)) = cli.command {

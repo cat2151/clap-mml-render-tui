@@ -7,15 +7,16 @@ use anyhow::{Context, Result};
 use cmrt_runtime::Config;
 use cmrt_tui_core::patch_load::PatchLoadMeasurement;
 
-use super::{measurement_log, progress, report_progress};
+use super::{progress, report_progress};
 
+/// 1 件測るごとに `on_measured` へ渡す。
 pub(super) fn collect_patch_load_measurements(
     cfg: &Config,
     pairs: &[(String, String)],
-    log: &mut measurement_log::Writer,
-) -> Result<BTreeMap<String, PatchLoadMeasurement>> {
+    on_measured: &mut dyn FnMut(&str, &PatchLoadMeasurement),
+) -> Result<()> {
     if pairs.is_empty() {
-        return Ok(BTreeMap::new());
+        return Ok(());
     }
     let supervisor =
         cmrt_realtime_play::RealtimePlayServerSupervisor::with_live_instance_count(cfg, 2);
@@ -29,7 +30,7 @@ pub(super) fn collect_patch_load_measurements(
     )?;
     let total = pairs.len();
     let progress_started = Instant::now();
-    Ok(measure_patch_loads(
+    measure_patch_loads(
         pairs,
         |instance_id, patch| {
             supervisor.prepare_live_patch(instance_id, Some(&cmrt_core::wire_from_display(patch)))
@@ -41,9 +42,7 @@ pub(super) fn collect_patch_load_measurements(
             ));
         },
         |index, patch, measurement| {
-            if let Err(error) = log.append(patch, measurement) {
-                eprintln!("計測logへ書けません: {patch}: {error:#}");
-            }
+            on_measured(patch, measurement);
             let eta = estimate_eta(progress_started.elapsed(), index, total);
             report_progress(format!(
                 "[{index}/{total}] first={} second={} ETA={}",
@@ -62,7 +61,8 @@ pub(super) fn collect_patch_load_measurements(
                 format_eta(eta),
             ));
         },
-    ))
+    );
+    Ok(())
 }
 
 pub(super) fn measure_patch_loads<L, N, S, P>(

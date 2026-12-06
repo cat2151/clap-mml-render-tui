@@ -68,7 +68,7 @@ fn run() -> Result<()> {
     } = parse_cli_invocation_from(std::env::args_os())?;
 
     // config 読込とキャッシュ移行は数秒かかりうるので、それより前に反応を返す。
-    if matches!(&action, CliAction::BuildPatchCatalogCache) {
+    if matches!(&action, CliAction::BuildPatchCatalogCache { .. }) {
         clap_mml_render_tui::patch_catalog_cache::report_progress(
             "patch catalog cacheの構築を開始します…",
         );
@@ -121,7 +121,7 @@ fn run() -> Result<()> {
         return Ok(());
     }
 
-    if matches!(&action, CliAction::BuildPatchCatalogCache) {
+    if matches!(&action, CliAction::BuildPatchCatalogCache { .. }) {
         clap_mml_render_tui::patch_catalog_cache::report_progress("設定ファイルを読み込みます…");
     }
     let mut cfg = match &action {
@@ -152,7 +152,7 @@ fn run() -> Result<()> {
     // レンダリング結果キャッシュの置き場を、使用中プラグインごとに分ける。
     // キャッシュキーは MML 文字列の hash なので、音色を指定していない行は
     // プラグインを切り替えても同じキーになる。ここで名前空間を決めておく。
-    if matches!(&action, CliAction::BuildPatchCatalogCache) {
+    if matches!(&action, CliAction::BuildPatchCatalogCache { .. }) {
         clap_mml_render_tui::patch_catalog_cache::report_progress(
             "レンダリングキャッシュの配置を確認し、旧配置を移行します…",
         );
@@ -165,7 +165,7 @@ fn run() -> Result<()> {
         return scan_loops::run_scan_loops(&cfg);
     }
 
-    if matches!(&action, CliAction::BuildPatchCatalogCache) {
+    if let CliAction::BuildPatchCatalogCache { remeasure } = &action {
         clap_mml_render_tui::patch_catalog_cache::report_progress(
             "必要な音色の取得状態を確認し、未取得分を取得します…",
         );
@@ -173,13 +173,13 @@ fn run() -> Result<()> {
         for download in cmrt_core::prepare_downloaded_patches(&cfg.plugins) {
             clap_mml_render_tui::patch_catalog_cache::report_progress(download.to_string());
         }
-        let summary = clap_mml_render_tui::patch_catalog_cache::build_and_save(&cfg)?;
+        let summary = clap_mml_render_tui::patch_catalog_cache::build_and_save(&cfg, remeasure)?;
         clap_mml_render_tui::patch_catalog_cache::report_progress(format!(
-            "patch catalog cacheを構築しました: patches={} plugins={} measured_loads={} reused_loads={} \
+            "patch catalog cacheを構築しました: patches={} plugins={} timed_loads={} reused_loads={} \
              first_load_failures={} second_load_failures={} catalog_voicings={} catalog_unknown={} path={} source_path={}",
             summary.patch_count,
             summary.plugin_names.join(","),
-            summary.measured_load_count,
+            summary.timed_load_count,
             summary.reused_load_count,
             summary.first_load_failure_count,
             summary.second_load_failure_count,
@@ -230,7 +230,7 @@ fn run() -> Result<()> {
         CliAction::BuildVoicingCache { force } => {
             return voicing_cache_builder::run_build_voicing_cache(&cfg, force);
         }
-        CliAction::BuildPatchCatalogCache => unreachable!(),
+        CliAction::BuildPatchCatalogCache { .. } => unreachable!(),
         CliAction::BuildPitchTracking(request) => {
             return pitch_tracking_builder::run(&cfg, &request);
         }

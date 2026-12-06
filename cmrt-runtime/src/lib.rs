@@ -10,7 +10,7 @@ pub use core_config::{
     catalog_notice_lines, catalog_plugins, catalog_plugins_detailed,
     catalog_plugins_detailed_with_progress, configured_patch_dirs, core_config_patch_root_dir,
     shared_patch_root_dir, skipped_catalog_plugins, CatalogPlugin, CatalogSkipReason, PatchBase,
-    SkippedCatalogPlugin,
+    PatchRoot, SkippedCatalogPlugin,
 };
 pub use defaults::{
     default_config_content, default_config_content_with_app_settings, default_dexed_cartridge_dirs,
