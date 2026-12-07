@@ -6,8 +6,8 @@ use std::time::Duration;
 
 use anyhow::{bail, ensure, Context, Result};
 
-use super::super::atomic_write;
 use super::{Index, DEFAULT_SOURCE, INDEX_FILE, INDEX_FORMAT_VERSION, SOURCE_ENV};
+use cmrt_tui_core::patch_catalog_cache::atomic_write;
 
 /// 1 file ごとの上限。最大の file（約 40MB）が 1.5MB/s で約 26 秒なので、その 10 倍強の余裕。
 const FILE_TIMEOUT: Duration = Duration::from_secs(300);

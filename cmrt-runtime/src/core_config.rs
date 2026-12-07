@@ -170,7 +170,7 @@ pub fn catalog_plugins_detailed_with_progress(
 /// 保存済みの音色の行を route するだけの用途に使う。
 pub fn catalog_plugin_roots(cfg: &Config) -> (Vec<CatalogPlugin>, Vec<SkippedCatalogPlugin>) {
     let installed = installed_plugin_profiles(cfg, &mut |_| {}, ROOTS_ONLY);
-    assemble_catalog_plugins(primary_catalog_plugin(cfg, ROOTS_ONLY), installed)
+    assemble_catalog_plugins(resolve_primary_catalog_plugin(cfg, ROOTS_ONLY), installed)
 }
 
 /// 音色置き場の解決。全走査版と roots だけの版を、載せる/外すの判定を共有したまま差し替える。
@@ -211,7 +211,7 @@ fn catalog_plugins_with(
     cfg: &Config,
     installed: Vec<InstalledProfile>,
 ) -> (Vec<CatalogPlugin>, Vec<SkippedCatalogPlugin>) {
-    assemble_catalog_plugins(primary_catalog_plugin(cfg, FULL_SCAN), installed)
+    assemble_catalog_plugins(primary_catalog_plugin(cfg), installed)
 }
 
 fn assemble_catalog_plugins(
@@ -276,7 +276,11 @@ fn assemble_catalog_plugins(
 /// **ここだけは音色置き場の実在チェックをしない。** 設定に書かれた dir が無いことは
 /// 設定ミスなので、一覧の収集がエラーになるという今までどおりの振る舞いを残す
 /// （`docs/adr/0005-mixed-catalog-on-by-default.md`）。
-fn primary_catalog_plugin(cfg: &Config, resolve: Resolve) -> CatalogPlugin {
+pub fn primary_catalog_plugin(cfg: &Config) -> CatalogPlugin {
+    resolve_primary_catalog_plugin(cfg, FULL_SCAN)
+}
+
+fn resolve_primary_catalog_plugin(cfg: &Config, resolve: Resolve) -> CatalogPlugin {
     let mut resolved = resolve(
         cfg.plugin_id.as_deref(),
         &cfg.plugin_path,

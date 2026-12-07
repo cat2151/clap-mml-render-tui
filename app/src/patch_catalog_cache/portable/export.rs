@@ -8,10 +8,8 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use anyhow::{bail, Context, Result};
+use cmrt_catalog_portable::{Index, EXPORT_DIR_NAME, INDEX_FILE, INDEX_FORMAT_VERSION};
 use cmrt_tui_core::patch_catalog_cache::atomic_write::replace_dir;
-use cmrt_tui_core::patch_catalog_cache::portable::{
-    Index, EXPORT_DIR_NAME, INDEX_FILE, INDEX_FORMAT_VERSION,
-};
 
 use crate::patch_catalog_cache::BUILD_COMMAND;
 

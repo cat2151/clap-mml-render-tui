@@ -2,6 +2,7 @@
 members = [
     "app",
     "arpeggiator",
+    "catalog-portable",
     "chord",
     "chord-chart",
     "cmrt-runtime",

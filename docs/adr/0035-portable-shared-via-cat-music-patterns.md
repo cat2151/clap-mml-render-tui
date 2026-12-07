@@ -6,9 +6,10 @@
   項目が無い・空ならエラーにして項目名と例を出す。別の PC では 4 アプリ（cmrt・cat-plugin-player・repl-plugin-player・cat-smf-editor）が、
   local に `portable/` が無ければ cat-music-patterns から取得するだけで音色一覧を使え、計測しない。取得の機能は cmrt 側の crate に持たせ
   4 アプリはそれを呼ぶだけ。版が違う音色・`portable/` に無い音色は判定なしで一覧に出す。測りたいときだけ user が構築を走らせる）。
-  user が承認した AI 提案: dir 名 `cmrt-portable/`、サブコマンド名 `cmrt export-portable`、目次 `index.json`、置き場 `cmrt-tui-core`、
+  user が承認した AI 提案: dir 名 `cmrt-portable/`、サブコマンド名 `cmrt export-portable`、目次 `index.json`、当初の置き場 `cmrt-tui-core`、
   統合 catalog が無いときだけ走らせること、Dexed の `manually-installed.json`（約 39MB）も載せること、
   cat-plugin-player の Surge XT 用 catalog の fallback を残すこと。
+  取得・変換を専用 crate へ移し、変更が画面テストの再リンクに波及しないようにする提案も user が承認した。
   それ以外（変換の規則、取得元の差し替え口、失敗時の扱い、上限値、項目名）は AI の設計
 - 関連: [0032](0032-per-plugin-catalog-files.md) / [0033](0033-measurements-feed-portable-and-catalog.md) /
   [0034](0034-patch-catalog-layout.md) / cat-plugin-player `docs/adr/0025-surge-xt-patch-catalog-without-cmrt.md`
@@ -18,10 +19,11 @@
 1. `cmrt export-portable` は config.toml の `cat_music_patterns_dir` を読み、`portable/` を `<checkout>/cmrt-portable/` へ
    丸ごと入れ替えて配置し、`cmrt-portable/index.json`（`portable/` からの `/` 区切りの相対パスを辞書順に並べた目次）を書く。
    項目は `Config` に足さず app が config.toml を直接読む。相対パス・存在しない dir はエラーにする
-2. `cmrt_tui_core::patch_catalog_cache::portable::prepare` は、`cache/catalog.json` が無いときだけ動く。
+2. `cmrt_catalog_portable::prepare` は、`cache/catalog.json` が無いときだけ動く。
    local に `portable/` が無ければ目次に従って取得し、`portable/` とこの PC の plugin 一覧から `cc1.json`・`catalog.json` をこの順に書く。
    音色 file の走査も計測もしない。cmrt 以外のアプリは `prepare_with_cmrt_config()` を呼ぶ
    （cmrt の config.toml を読み、無ければ作らずに既定の内容で読む）
+   4 アプリが `cmrt-catalog-portable` を直接参照する。統合 catalog の読み込みと画面向けの型は `cmrt-tui-core` に置く
 3. plugin 一覧は `cmrt_runtime::catalog_plugin_roots`（載せる/外すの判定は構築と共有し、置き場は roots だけで解決）で得る
 4. 行を残すのは「この PC の plugin 一覧で route した plugin key が行の key と一致し、load 計測があり、display が重複しない」行だけ。
    音色 file の有無では絞らない
@@ -53,6 +55,9 @@
 - 取得元を config の項目にしないのは、user が使わないテスト用の設定が生成される config に増えるため。
   `cat_music_patterns_dir` を取得元に使うと、作者の PC では本番 URL からの取得を一度も通らなくなる
 - 3 アプリは cmrt の config.toml を作らない。先に作ると、cmrt が後で生成する app 側の設定を欠いた config.toml が残る
+- 当初は cat-smf-editor に `cmrt-tui-core` を追加したときの増分ビルドが 39 秒から 43 秒だったため、取得・変換を
+  `cmrt-tui-core` に置いた。その後、変換処理を変更すると DAW や Grid Sequencer などの画面テストにも再リンクが
+  波及する依存関係を確認し、取得・変換を切り出した。新しい crate から既存の catalog 型を使う依存方向にした
 - parameter cache が無いと effect 一覧から Surge XT Effects の preset が消える（作者の PC で 431 件中 291 件）。
   別の PC で作り直さず運ぶのは、生成が GitHub API（未認証は 1 時間 60 回まで）で公式 source を取るため。
   版が違う file を置かないのは、別の release の parameter 対応を当てないため（server も load 時に版を照合して拒む）
@@ -65,7 +70,6 @@
 | 版比較を cmrt の構築時だけにし、変換では `portable/` の判定をそのまま使う | 別の PC の plugin の版が違う判定を載せてしまう。費用は約 1 秒で小さい |
 | 変換で `catalog_plugins_detailed`（全走査版）を使う | 音色 file を走査し、Sforzando だけで 17.7 秒かかる |
 | 取得の機能を各アプリに持たせる | user の要件（cmrt 側の crate を呼ぶだけ）。形式の追随も cmrt 側だけで済む |
-| 軽い crate へ切り出す | cat-smf-editor に `cmrt-tui-core` を足した後の増分 build が 39 秒 → 43 秒で、切り出す理由にならない |
 | cat-music-patterns が更新されたら取り直す | local に `portable/` が無いときだけ取得する、が user の指定 |
 | Surge XT 用 catalog の fallback を消す | 機能の削除にあたる。取得が失敗したときの保険として残す（user 承認） |
 | 生成される config.toml に `cat_music_patterns_dir` を有効な行で出す | その dir が無い PC で毎回エラーの元になる。例はコメントで出す |

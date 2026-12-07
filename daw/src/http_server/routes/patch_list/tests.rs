@@ -82,9 +82,11 @@ fn get_patches_returns_empty_without_scanning_when_patch_dirs_are_unset() {
 /// 開発機のインストール状況に依存するので、環境変数が無ければ skip する。
 ///
 /// ```text
-/// CMRT_TEST_DAW_REAL_CONFIG=%LOCALAPPDATA%/clap-mml-render-tui/config.toml ///   cargo test -p cmrt-daw real_catalog -- --nocapture
+/// CMRT_TEST_DAW_REAL_CONFIG=%LOCALAPPDATA%/clap-mml-render-tui/config.toml
+/// cargo test -p cmrt-daw real_catalog_get_patches_returns_from_the_snapshot -- --ignored --nocapture
 /// ```
 #[test]
+#[ignore = "実機の音色を全走査する（CMRT_TEST_DAW_REAL_CONFIG）"]
 fn real_catalog_get_patches_returns_from_the_snapshot() {
     let Some(config_path) = std::env::var_os("CMRT_TEST_DAW_REAL_CONFIG") else {
         eprintln!("skip: CMRT_TEST_DAW_REAL_CONFIG が未設定");

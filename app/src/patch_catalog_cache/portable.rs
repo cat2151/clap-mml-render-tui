@@ -17,13 +17,11 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
 use anyhow::{bail, Context, Result};
+use cmrt_catalog_portable::{EFFECT_DIR, INSTRUMENT_DIR, SFZ_DIR, SURGE_FX_LAYOUTS_FILE};
 use cmrt_core::{AudioEffectCatalog, AudioEffectPluginInfo, PluginKey};
 use cmrt_runtime::{preset_origin, PatchBase, PresetOrigin};
 use cmrt_tui_core::patch_catalog_cache::atomic_write::replace_dir;
 use cmrt_tui_core::patch_catalog_cache::cc1::{Cache as Cc1Cache, Record};
-use cmrt_tui_core::patch_catalog_cache::portable::{
-    EFFECT_DIR, INSTRUMENT_DIR, SFZ_DIR, SURGE_FX_LAYOUTS_FILE,
-};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -40,8 +38,7 @@ const MANUALLY_INSTALLED: &str = "manually-installed";
 const SFZ_LIBRARY: &str = "sfz-library";
 
 pub(super) fn dir() -> Option<PathBuf> {
-    crate::config::config_app_dir()
-        .map(|dir| cmrt_tui_core::patch_catalog_cache::portable::dir(&dir))
+    crate::config::config_app_dir().map(|dir| cmrt_catalog_portable::dir(&dir))
 }
 
 pub(super) fn write(

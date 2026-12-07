@@ -1,11 +1,11 @@
 use super::super::tests::{catalog, floe, sforzando, surge, TempDir};
 use super::super::write;
 use super::*;
+use cmrt_catalog_portable::SFZ_DIR;
 use cmrt_core::AudioEffectCatalog;
 use cmrt_tui_core::patch_catalog_cache::cc1::{
     Cache as Cc1Cache, Record, RoutingClassification, FORMAT_VERSION as CC1_FORMAT_VERSION,
 };
-use cmrt_tui_core::patch_catalog_cache::portable::SFZ_DIR;
 
 const SURGE: &str = "patches_factory/Leads/Factory Lead.fxp";
 const KIT: &str = "Free Sounds/Drums/kit.sfz";

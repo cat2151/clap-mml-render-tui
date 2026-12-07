@@ -134,9 +134,11 @@ fn start_patch_select_overlay_reports_unset_patch_dirs_without_scanning() {
 /// （個人のパスをコードへ書かないため、パスは環境変数で渡す）。
 ///
 /// ```text
-/// CMRT_TEST_DAW_REAL_CONFIG=%LOCALAPPDATA%/clap-mml-render-tui/config.toml ///   cargo test -p cmrt-daw real_catalog -- --nocapture
+/// CMRT_TEST_DAW_REAL_CONFIG=%LOCALAPPDATA%/clap-mml-render-tui/config.toml
+/// cargo test -p cmrt-daw real_catalog_patch_select_overlay_opens_without_scanning -- --ignored --nocapture
 /// ```
 #[test]
+#[ignore = "実機の音色を全走査する（CMRT_TEST_DAW_REAL_CONFIG）"]
 fn real_catalog_patch_select_overlay_opens_without_scanning() {
     let Some(config_path) = std::env::var_os("CMRT_TEST_DAW_REAL_CONFIG") else {
         eprintln!("skip: CMRT_TEST_DAW_REAL_CONFIG が未設定");

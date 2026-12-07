@@ -8,6 +8,7 @@ name = "cmrt"
 path = "src/main.rs"
 
 [dependencies]
+cmrt-catalog-portable = { path = "../catalog-portable" }
 cmrt-chord = { path = "../chord" }
 cmrt-chord-chart = { path = "../chord-chart" }
 cmrt-guitar-articulation = { path = "../guitar-articulation" }

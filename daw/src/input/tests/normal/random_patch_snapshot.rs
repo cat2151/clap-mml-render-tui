@@ -127,9 +127,10 @@ fn catalog_patch_pairs_is_none_unless_the_snapshot_is_ready() {
 ///
 /// ```text
 /// CMRT_TEST_DAW_REAL_CONFIG=%LOCALAPPDATA%\clap-mml-render-tui\config.toml \
-///   cargo test -p cmrt-daw real_catalog -- --nocapture
+///   cargo test -p cmrt-daw real_catalog_snapshot_path_beats_the_scan_path -- --ignored --nocapture
 /// ```
 #[test]
+#[ignore = "実機の音色を全走査する（CMRT_TEST_DAW_REAL_CONFIG）"]
 fn real_catalog_snapshot_path_beats_the_scan_path() {
     let Some(config_path) = std::env::var_os("CMRT_TEST_DAW_REAL_CONFIG") else {
         eprintln!("skip: CMRT_TEST_DAW_REAL_CONFIG が未設定");

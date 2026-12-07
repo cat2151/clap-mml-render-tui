@@ -16,7 +16,6 @@ use crate::patch_plugins::PatchPlugins;
 
 pub mod atomic_write;
 pub mod cc1;
-pub mod portable;
 mod voicings;
 
 pub use voicings::collect_patch_voicings;

@@ -9,7 +9,7 @@ use std::path::Path;
 use anyhow::Result;
 use cmrt_core::surge_fx_preset::{decode_layout_file, SURGE_FX_PLUGIN_ID};
 
-use super::super::atomic_write;
+use cmrt_tui_core::patch_catalog_cache::atomic_write;
 
 /// `portable/` 直下での名前。`cache/` での名前と同じ。
 pub const FILE_NAME: &str = "surge-fx-param-layouts.json";

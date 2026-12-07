@@ -112,9 +112,10 @@ fn the_daw_keys_still_work_after_committing_with_esc() {
 ///
 /// ```text
 /// CMRT_TEST_DAW_REAL_CONFIG=%LOCALAPPDATA%\clap-mml-render-tui\config.toml \
-///   cargo test -p cmrt-daw --lib real_catalog -- --nocapture
+///   cargo test -p cmrt-daw real_catalog_commit_opens_the_next_measure_without_stalling -- --ignored --nocapture
 /// ```
 #[test]
+#[ignore = "実機の音色を全走査する（CMRT_TEST_DAW_REAL_CONFIG）"]
 fn real_catalog_commit_opens_the_next_measure_without_stalling() {
     let (_temp, _env_guard) = crate::input::tests::temp_local_dirs("mml_overlay");
     let Some(config_path) = std::env::var_os("CMRT_TEST_DAW_REAL_CONFIG") else {

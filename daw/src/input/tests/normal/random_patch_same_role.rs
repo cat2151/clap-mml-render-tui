@@ -139,9 +139,10 @@ fn handle_normal_r_falls_back_to_the_whole_catalog_for_an_unknown_patch() {
 ///
 /// ```text
 /// CMRT_TEST_DAW_REAL_CONFIG=%LOCALAPPDATA%\clap-mml-render-tui\config.toml \
-///   cargo test -p cmrt-daw real_catalog_kick -- --nocapture
+///   cargo test -p cmrt-daw real_catalog_kick_track_keeps_drawing_kicks -- --ignored --nocapture
 /// ```
 #[test]
+#[ignore = "実機の音色を全走査する（CMRT_TEST_DAW_REAL_CONFIG）"]
 fn real_catalog_kick_track_keeps_drawing_kicks() {
     let Some(config_path) = std::env::var_os("CMRT_TEST_DAW_REAL_CONFIG") else {
         eprintln!("skip: CMRT_TEST_DAW_REAL_CONFIG が未設定");

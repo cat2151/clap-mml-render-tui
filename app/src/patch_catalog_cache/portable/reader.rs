@@ -5,8 +5,8 @@
 use std::fs;
 use std::path::Path;
 
+use cmrt_catalog_portable::patch_files;
 use cmrt_tui_core::patch_catalog_cache::cc1::Observation;
-use cmrt_tui_core::patch_catalog_cache::portable::patch_files;
 use cmrt_tui_core::patch_catalog_cache::CachedPatch;
 use serde::Deserialize;
 use serde_json::Value;

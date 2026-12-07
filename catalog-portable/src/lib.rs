@@ -14,7 +14,7 @@ use anyhow::{Context, Result};
 use cmrt_runtime::{CatalogPlugin, Config, SkippedCatalogPlugin};
 use serde::{Deserialize, Serialize};
 
-use super::{atomic_write, cc1, CACHE_RELATIVE_PATH};
+use cmrt_tui_core::patch_catalog_cache::{atomic_write, cc1, CACHE_RELATIVE_PATH};
 
 mod convert;
 mod fetch;

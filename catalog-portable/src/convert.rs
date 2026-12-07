@@ -14,13 +14,13 @@ use cmrt_runtime::{CatalogPlugin, SkippedCatalogPlugin};
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::super::cc1::{self, Observation, Record};
-use super::super::{
+use super::patch_files;
+use cmrt_tui_core::patch_catalog_cache::cc1::{self, Observation, Record};
+use cmrt_tui_core::patch_catalog_cache::{
     catalog_notes, collect_patch_voicings, CacheFile, CachedPatch, CachedPlugin,
     CACHE_FORMAT_VERSION,
 };
-use super::patch_files;
-use crate::patch_plugins::PatchPlugins;
+use cmrt_tui_core::patch_plugins::PatchPlugins;
 
 pub(super) struct Conversion {
     pub(super) cache: CacheFile,

@@ -4,7 +4,7 @@
 //! それを包むこの crate に置く。config crate の `cmrt-runtime` に置くと、play server 側から
 //! 見たときに TUI の core-lib まで引きずり込む。
 
-use cmrt_runtime::{catalog_plugins, CatalogPlugin, Config};
+use cmrt_runtime::{primary_catalog_plugin, CatalogPlugin, Config};
 
 use crate::CoreConfig;
 
@@ -12,7 +12,7 @@ use crate::CoreConfig;
 /// notepad / DAW / offline render / server が共有する。その音色を鳴らすプラグインぶんが
 /// 要るときは [`core_config_for_plugin`]。
 pub fn core_config_from_config(cfg: &Config) -> CoreConfig {
-    core_config_for_plugin(cfg, &catalog_plugins(cfg)[0])
+    core_config_for_plugin(cfg, &primary_catalog_plugin(cfg))
 }
 
 /// カタログ上の 1 プラグインぶんの `CoreConfig`。`plugin_id` と `patch_base`（display 文字列の

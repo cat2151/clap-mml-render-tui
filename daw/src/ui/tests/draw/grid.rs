@@ -317,9 +317,11 @@ fn init_column_truncates_a_long_role_and_patch_name_to_the_column_width() {
 /// （個人のパスをコードへ書かないため、パスは環境変数で渡す）。
 ///
 /// ```text
-/// CMRT_TEST_DAW_REAL_CONFIG=%LOCALAPPDATA%\clap-mml-render-tui\config.toml ///   cargo test -p cmrt-daw real_catalog -- --nocapture
+/// CMRT_TEST_DAW_REAL_CONFIG=%LOCALAPPDATA%\clap-mml-render-tui\config.toml
+/// cargo test -p cmrt-daw real_catalog_init_column_shows_role_prefixes -- --ignored --nocapture
 /// ```
 #[test]
+#[ignore = "実機の音色を全走査する（CMRT_TEST_DAW_REAL_CONFIG）"]
 fn real_catalog_init_column_shows_role_prefixes() {
     let Some(config_path) = std::env::var_os("CMRT_TEST_DAW_REAL_CONFIG") else {
         eprintln!("skip: CMRT_TEST_DAW_REAL_CONFIG が未設定");

@@ -36,8 +36,8 @@ pub use portable::export::{
 };
 pub use progress::report as report_progress;
 
-use cmrt_tui_core::patch_catalog_cache::portable as portable_import;
-pub use cmrt_tui_core::patch_catalog_cache::portable::Prepared;
+use cmrt_catalog_portable as portable_import;
+pub use cmrt_catalog_portable::Prepared;
 pub use cmrt_tui_core::patch_catalog_cache::{load_from, LoadedPatchCatalogCache};
 use cmrt_tui_core::patch_catalog_cache::{
     CacheFile, CachedPatch, CachedPlugin, CACHE_FORMAT_VERSION, CACHE_RELATIVE_PATH,
@@ -235,10 +235,8 @@ fn build_catalog(
         ),
         || {
             // Surge XT Effects が無い PC では構築が書かないので、無ければ portable/ にも入れない。
-            let surge_fx_layouts = std::fs::read(path.with_file_name(
-                cmrt_tui_core::patch_catalog_cache::portable::SURGE_FX_LAYOUTS_FILE,
-            ))
-            .ok();
+            let surge_fx_layouts =
+                std::fs::read(path.with_file_name(portable_import::SURGE_FX_LAYOUTS_FILE)).ok();
             portable::write(
                 &paths.portable,
                 &cache,

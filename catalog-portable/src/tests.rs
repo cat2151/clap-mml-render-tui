@@ -1,8 +1,8 @@
 use super::*;
-use crate::patch_catalog_cache::{load_from, CachedPatch};
-use crate::patch_load::PatchLoadMeasurement;
 use cmrt_core::AudioPluginInfo;
 use cmrt_runtime::PatchBase;
+use cmrt_tui_core::patch_catalog_cache::{load_from, CachedPatch};
+use cmrt_tui_core::patch_load::PatchLoadMeasurement;
 use serde_json::{json, Value};
 
 const SURGE_VERSION: &str = "1.3.4";
@@ -33,10 +33,10 @@ impl Drop for TempDir {
 fn plugin(name: &str, plugin_id: &str) -> CatalogPlugin {
     CatalogPlugin {
         name: name.to_string(),
-        plugin_path: format!("C:/{name}.clap"),
+        plugin_path: format!("X:/{name}.clap"),
         plugin_id: Some(plugin_id.to_string()),
-        base: PatchBase::Shared("C:/patches".to_string()),
-        dirs: vec!["C:/patches".to_string()],
+        base: PatchBase::Shared("X:/patches".to_string()),
+        dirs: vec!["X:/patches".to_string()],
         resolved_patches: None,
         source_notices: Vec::new(),
     }
@@ -269,7 +269,7 @@ fn index_paths_outside_portable_are_rejected() {
     for relative in [
         "../x.json",
         "a//b.json",
-        "C:/x.json",
+        "X:/x.json",
         "a\\b.json",
         "./a.json",
         "",
@@ -298,8 +298,8 @@ fn urls_escape_file_names_but_keep_separators() {
         Source::Url("https://example.com/cmrt-portable".to_string())
     );
     assert_eq!(
-        Source::parse("D:/cat-music-patterns/cmrt-portable"),
-        Source::Dir(PathBuf::from("D:/cat-music-patterns/cmrt-portable"))
+        Source::parse("X:/cat-music-patterns/cmrt-portable"),
+        Source::Dir(PathBuf::from("X:/cat-music-patterns/cmrt-portable"))
     );
 }
 
