@@ -26,6 +26,7 @@ members = [
     "patch-select",
     "realtime-play",
     "rhythm",
+    "tr909-sfz",
     "rubberband-ffi",
     "patches",
     "tui-core",

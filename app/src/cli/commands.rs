@@ -33,6 +33,10 @@ pub(super) enum Commands {
         #[arg(long, value_enum, value_delimiter = ',', value_name = "KIND")]
         remeasure: Vec<MeasurementKind>,
     },
+    /// カタログの SFZ 置き場にある TR-909-96kHz-24bit.zip から SFZ と FLAC を生成する
+    ///
+    /// ZIP と同じ場所の TR-909 Ultimate/ にキットを作り、FLAC をその Samples/ に配置する。
+    GenerateTr909Sfz,
     /// portable/ を config.toml の cat_music_patterns_dir の下の cmrt-portable/ へ丸ごと入れ替えて配置する
     ///
     /// 配置した file の一覧を cmrt-portable/index.json に書く。commit・push はしない。

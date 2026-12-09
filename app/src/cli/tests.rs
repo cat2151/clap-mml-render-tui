@@ -66,6 +66,26 @@ fn build_pitch_tracking_subcommand_takes_the_output_path() {
     assert!(parse_cli_from(["cmrt", "build-pitch-tracking"]).is_err());
 }
 
+#[test]
+fn generate_tr909_sfz_takes_no_subcommand_arguments() {
+    assert_eq!(
+        parse_cli_from(["cmrt", "generate-tr909-sfz"]).unwrap(),
+        CliAction::GenerateTr909Sfz
+    );
+    for arguments in [
+        &["--input", "samples"][..],
+        &["--output", "kit.sfz"],
+        &["--flac"],
+        &["--force"],
+        &["samples"],
+    ] {
+        let args = ["cmrt", "generate-tr909-sfz"]
+            .into_iter()
+            .chain(arguments.iter().copied());
+        assert!(parse_cli_from(args).is_err());
+    }
+}
+
 /// 診断の `--config` は省略でき、渡せばそのパスがそのまま届く。
 /// 実ユーザーの config.toml を書き換えて戻す運用（戻し忘れが即事故）を無くすための入口。
 #[test]

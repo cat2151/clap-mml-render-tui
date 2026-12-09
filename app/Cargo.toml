@@ -30,6 +30,7 @@ cmrt-offline-render = { path = "../offline-render" }
 cmrt-realtime-play = { path = "../realtime-play" }
 cmrt-render-core = { path = "../core-lib" }
 cmrt-runtime = { path = "../cmrt-runtime" }
+cmrt-tr909-sfz = { path = "../tr909-sfz" }
 cmrt-tui-core = { path = "../tui-core" }
 rubberband-ffi = { path = "../rubberband-ffi" }
 chord2mml-core = { git = "https://github.com/cat2151/chord2mml-rust", package = "chord2mml-core", features = ["tree-sitter"] }

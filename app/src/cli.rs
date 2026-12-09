@@ -42,6 +42,7 @@ pub(crate) enum CliAction {
     BuildPatchCatalogCache {
         remeasure: Vec<clap_mml_render_tui::patch_catalog_cache::MeasurementKind>,
     },
+    GenerateTr909Sfz,
     ExportPortable,
     BuildPitchTracking(BuildPitchTrackingRequest),
     PatchRoles {
@@ -321,6 +322,10 @@ where
 
     if let Some(Commands::BuildPatchCatalogCache { remeasure }) = cli.command {
         return wrap(CliAction::BuildPatchCatalogCache { remeasure });
+    }
+
+    if matches!(cli.command, Some(Commands::GenerateTr909Sfz)) {
+        return wrap(CliAction::GenerateTr909Sfz);
     }
 
     if matches!(cli.command, Some(Commands::ExportPortable)) {

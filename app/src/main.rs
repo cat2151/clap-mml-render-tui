@@ -14,6 +14,7 @@ mod cli_playback;
 mod process_restart;
 mod scan_loops;
 mod scan_progress_log;
+mod tr909;
 
 use std::sync::Arc;
 
@@ -82,6 +83,10 @@ fn run() -> Result<()> {
     if let CliAction::Version(version) = &action {
         print!("{version}");
         return Ok(());
+    }
+
+    if matches!(&action, CliAction::GenerateTr909Sfz) {
+        return tr909::generate(&config::load()?);
     }
 
     if let CliAction::Shutdown(port) = &action {
@@ -275,6 +280,7 @@ fn run() -> Result<()> {
         | CliAction::Check
         | CliAction::InspectBassVoicing(_)
         | CliAction::GuitarArticulationEvents(_)
+        | CliAction::GenerateTr909Sfz
         | CliAction::ExportPortable
         | CliAction::ScanLoops => {
             unreachable!()

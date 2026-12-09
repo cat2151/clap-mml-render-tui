@@ -1,0 +1,11 @@
+[package]
+name = "cmrt-tr909-sfz"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+anyhow = "1"
+flacenc = { version = "0.5.1", default-features = false }
+hound = "3.5"
+tempfile = "3"
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
