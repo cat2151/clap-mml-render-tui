@@ -446,5 +446,6 @@ fn eta_format_uses_total_minutes_and_two_digit_seconds() {
 
 mod drum_notes;
 mod installed_catalog_roles;
+mod installed_niner;
 #[cfg(windows)]
 mod installed_sforzando;

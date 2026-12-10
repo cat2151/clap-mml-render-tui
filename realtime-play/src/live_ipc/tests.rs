@@ -7,6 +7,7 @@
 //! - `effect_chain`: 準備に同梱した effect chain が live instance の出力に掛かるか（`#[ignore]`）
 //! - `bank_switch`: 切替後の bank が実際に音を出すかを auto gain で見る（`#[ignore]`）
 //! - `timeline_during_preload`: 先読みのロード中も timeline の供給が止まらないこと（`#[ignore]`）
+//! - `niner_parts`: Niner の 2 パートが停止・片方の差し替え・再開を通して互いの state を保つか（`#[ignore]`）
 
 mod amplitude;
 mod bank_switch;
@@ -15,5 +16,6 @@ mod fade_out;
 mod grid_cycle;
 mod harness;
 mod long_timeline;
+mod niner_parts;
 mod standby_preload;
 mod timeline_during_preload;

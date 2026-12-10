@@ -158,9 +158,24 @@ def sibling_revs() -> tuple[str | None, str | None, bool]:
 
 
 def sibling_worktree_is_clean() -> bool:
-    """兄弟 repo に commit されていない変更が無いか。取得失敗も安全側で dirty とみなす。"""
-    proc = run(["git", "status", "--porcelain"], cwd=SIBLING_DIR, check=False)
-    return proc.returncode == 0 and not proc.stdout.strip()
+    """兄弟 repo に commit されていない変更が無いか。取得失敗も安全側で dirty とみなす。
+
+    直下の未追跡 `*.md`（HANDOFF・CONSULT など commit しない作業資料）は build に効かないので数えない。
+    """
+    proc = run(["git", "status", "--porcelain", "-z"], cwd=SIBLING_DIR, check=False)
+    return proc.returncode == 0 and not porcelain_has_changes(proc.stdout)
+
+
+def porcelain_has_changes(porcelain_z: str) -> bool:
+    """`git status --porcelain -z` の出力に、直下の未追跡 `*.md` 以外の項目があるか。"""
+    for entry in porcelain_z.split("\0"):
+        if not entry:
+            continue
+        status, path = entry[:2], entry[3:]
+        if status == "??" and "/" not in path and path.lower().endswith(".md"):
+            continue
+        return True
+    return False
 
 
 def fetch_sibling() -> None:

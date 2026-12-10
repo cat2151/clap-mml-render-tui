@@ -8,6 +8,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import cross_repo_local  # noqa: E402
+import cross_repo_local_state  # noqa: E402
 
 
 class AutoOffForCommitTests(TestCase):
@@ -114,3 +115,17 @@ class AutoOffForCommitTests(TestCase):
         disable.assert_not_called()
         run.assert_not_called()
         report.assert_called_once_with(after_off=False, staged=True, fix=True)
+
+
+class PorcelainHasChangesTests(TestCase):
+    def test_untracked_top_level_markdown_is_not_a_change(self) -> None:
+        porcelain = "?? CONSULT-a.md\0?? handoff-b.md\0"
+        self.assertFalse(cross_repo_local_state.porcelain_has_changes(porcelain))
+
+    def test_untracked_source_counts_as_a_change(self) -> None:
+        for porcelain in ("?? core-lib/src/niner.rs\0", "?? plugin-presets/src/niner/\0", "?? docs/x.md\0"):
+            with self.subTest(porcelain=porcelain):
+                self.assertTrue(cross_repo_local_state.porcelain_has_changes(porcelain))
+
+    def test_modified_tracked_markdown_counts_as_a_change(self) -> None:
+        self.assertTrue(cross_repo_local_state.porcelain_has_changes(" M README.md\0"))
