@@ -39,6 +39,7 @@ pub(super) enum Commands {
     GenerateTr909Sfz,
     /// portable/ を config.toml の cat_music_patterns_dir の下の cmrt-portable/ へ丸ごと入れ替えて配置する
     ///
+    /// build-patch-catalog-cache も最後に同じ配置をする。作り直さずに配置だけしたいときに使う。
     /// 配置した file の一覧を cmrt-portable/index.json に書く。commit・push はしない。
     ExportPortable,
     /// loop_dirs を走査して WAV ループキャッシュを再構築する

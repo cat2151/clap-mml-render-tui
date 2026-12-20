@@ -33,10 +33,16 @@ pub use clap_mml_play_server_core::{
     PluginVoicingSource, RouteError,
 };
 pub use clap_mml_play_server_core::{set_log_sink, LogSink};
+// catalog 構築が、CC1 の接続先を音色から読む。
+pub use clap_mml_play_server_core::{
+    ensure_default_vaporizer2_mod_wheel, h2p_product_of, AltitudeState, ApricotState, Cc1Reach,
+    H2pPatch, SixSinesPatch, VvpPatch, ALTITUDE_STATE_VERSION, APRICOT_STATE_VERSION,
+    H2P_VERIFIED_VERSION, SIX_SINES_VERIFIED_VERSION, VAPORIZER2_VERIFIED_VERSION,
+};
 // MML 先頭 JSON の音色キーと、patch 文字列（wire）と表示名の変換。解釈系は play server 側だけに置く。
 pub use clap_mml_play_server_core::{
-    parse_patch_wire, patch_display_from_embedded_json, patch_from_embedded_json, patch_tag_of,
-    split_display, wire_from_display, PATCH_FILTER_QUERY_JSON_KEY, PATCH_JSON_KEY,
+    parse_patch_wire, patch_display_from_embedded_json, patch_from_embedded_json, patch_stem,
+    patch_tag_of, split_display, wire_from_display, PATCH_FILTER_QUERY_JSON_KEY, PATCH_JSON_KEY,
 };
 // catalog 構築の前に、ディスクに無い音色（plugin 埋め込みの factory 音色）を取得する。
 pub use clap_mml_play_server_core::{prepare_downloaded_patches, PatchDownload};

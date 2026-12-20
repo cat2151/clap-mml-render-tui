@@ -120,7 +120,7 @@ impl Observation {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Eq, PartialEq, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum RoutingClassification {
     Vibrato,

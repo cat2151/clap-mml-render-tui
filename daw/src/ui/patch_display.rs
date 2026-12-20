@@ -6,9 +6,9 @@
 //!
 //! 表示だけの責務。セルの値そのものは書き換えない。
 
+use cmrt_core::patch_stem;
 use cmrt_patches::PatchRole;
 use cmrt_tui_core::patch_load::PatchCatalogSnapshot;
-use cmrt_tui_core::patches::patch_stem;
 
 use super::super::DawApp;
 

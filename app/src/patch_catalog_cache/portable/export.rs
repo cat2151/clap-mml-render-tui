@@ -1,4 +1,4 @@
-//! `portable/` を cat-music-patterns の local checkout へ配置する（`cmrt export-portable`）。
+//! `portable/` を cat-music-patterns の local checkout へ配置する（catalog の構築の最後と `cmrt export-portable`）。
 //!
 //! 配置先は config.toml の [`CONFIG_KEY`] に書いた checkout の下の [`EXPORT_DIR_NAME`]。
 //! 毎回丸ごと入れ替え、`portable/` から消えた file を残さない。目次（[`INDEX_FILE`]）も書く。
@@ -24,15 +24,44 @@ pub struct ExportSummary {
     pub byte_count: u64,
 }
 
+impl std::fmt::Display for ExportSummary {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "portable/ を配置しました: files={} bytes={} path={}",
+            self.file_count,
+            self.byte_count,
+            self.destination.display()
+        )
+    }
+}
+
 /// 生成される config.toml に入れる、配置先の項目の案内。
 pub fn default_config_block() -> String {
     format!(
-        "# 【省略可】`cmrt export-portable` の配置先。cat-music-patterns の local checkout のフルパス\n# {CONFIG_EXAMPLE}\n"
+        "# 【省略可】音色 catalog の構築後と `cmrt export-portable` の配置先。cat-music-patterns の local checkout のフルパス\n# {CONFIG_EXAMPLE}\n"
     )
 }
 
-/// app の config.toml と `portable/` の置き場を読んで配置する。
+/// app の config.toml と `portable/` の置き場を読んで配置する。配置先が書かれていなければエラー。
 pub fn export_portable() -> Result<ExportSummary> {
+    let (config_text, config_path) = read_config()?;
+    let checkout = checkout_dir(&config_text, &config_path)?;
+    let portable = super::dir().context("portable/ の置き場を取得できません")?;
+    export(&portable, &checkout)
+}
+
+/// 構築の最後に呼ぶ。配置先は省略できる項目なので、書かれていなければ何もせず `None` を返す。
+pub fn export_portable_if_configured() -> Result<Option<ExportSummary>> {
+    let (config_text, config_path) = read_config()?;
+    let Some(checkout) = configured_checkout(&config_text, &config_path)? else {
+        return Ok(None);
+    };
+    let portable = super::dir().context("portable/ の置き場を取得できません")?;
+    export(&portable, &checkout).map(Some)
+}
+
+fn read_config() -> Result<(String, PathBuf)> {
     let config_path =
         crate::config::config_file_path().context("config.toml の置き場を取得できません")?;
     let config_text = match fs::read_to_string(&config_path) {
@@ -43,13 +72,26 @@ pub fn export_portable() -> Result<ExportSummary> {
                 .with_context(|| format!("config.toml を読めません: {}", config_path.display()))
         }
     };
-    let checkout = checkout_dir(&config_text, &config_path)?;
-    let portable = super::dir().context("portable/ の置き場を取得できません")?;
-    export(&portable, &checkout)
+    Ok((config_text, config_path))
 }
 
-/// config.toml の本文から、配置先の checkout を読む。`config_path` はエラー文に出すだけ。
+/// [`configured_checkout`] と同じ。配置先が書かれていなければ、書き方を示すエラーにする。
 pub(crate) fn checkout_dir(config_text: &str, config_path: &Path) -> Result<PathBuf> {
+    configured_checkout(config_text, config_path)?.with_context(|| {
+        format!(
+            "config.toml に {CONFIG_KEY} がありません（または空です）。cat-music-patterns の local checkout のフルパスを、\
+             最初の [table] より上に書いてください。\n例: {CONFIG_EXAMPLE}\nconfig.toml: {}",
+            config_path.display()
+        )
+    })
+}
+
+/// config.toml の本文から、配置先の checkout を読む。項目が無い・空なら `None`。
+/// `config_path` はエラー文に出すだけ。
+pub(crate) fn configured_checkout(
+    config_text: &str,
+    config_path: &Path,
+) -> Result<Option<PathBuf>> {
     let table: toml::Table = toml::from_str(config_text)
         .with_context(|| format!("config.toml を解釈できません: {}", config_path.display()))?;
     let value = match table.get(CONFIG_KEY) {
@@ -61,11 +103,7 @@ pub(crate) fn checkout_dir(config_text: &str, config_path: &Path) -> Result<Path
         ),
     };
     if value.is_empty() {
-        bail!(
-            "config.toml に {CONFIG_KEY} がありません（または空です）。cat-music-patterns の local checkout のフルパスを、\
-             最初の [table] より上に書いてください。\n例: {CONFIG_EXAMPLE}\nconfig.toml: {}",
-            config_path.display()
-        );
+        return Ok(None);
     }
     let dir = PathBuf::from(value);
     if !dir.is_absolute() {
@@ -76,7 +114,7 @@ pub(crate) fn checkout_dir(config_text: &str, config_path: &Path) -> Result<Path
     if !dir.is_dir() {
         bail!("config.toml の {CONFIG_KEY} の dir がありません: {value}");
     }
-    Ok(dir)
+    Ok(Some(dir))
 }
 
 /// `portable` の全 file と目次を `<checkout>/cmrt-portable/` へ書き、前回の配置と入れ替える。

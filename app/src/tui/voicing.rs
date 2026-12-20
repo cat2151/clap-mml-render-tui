@@ -66,13 +66,6 @@ pub(in crate::tui) struct VoicingPolicies {
 }
 
 impl VoicingPolicies {
-    pub(in crate::tui) fn from_config(cfg: &Config) -> Self {
-        Self {
-            plugins: fallback_plugins(cfg),
-            patch_load_state: None,
-        }
-    }
-
     pub(in crate::tui) fn with_patch_load_state(
         cfg: &Config,
         patch_load_state: Arc<Mutex<PatchLoadState>>,
@@ -83,8 +76,8 @@ impl VoicingPolicies {
         }
     }
 
-    #[cfg(test)]
-    fn from_catalog(plugins: Vec<CatalogPlugin>) -> Self {
+    /// 読み込み済みの一覧が無い診断・テスト用。
+    pub(in crate::tui) fn from_catalog(plugins: Vec<CatalogPlugin>) -> Self {
         Self {
             plugins: PatchPlugins::from_catalog(plugins),
             patch_load_state: None,

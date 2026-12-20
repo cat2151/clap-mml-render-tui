@@ -7,7 +7,7 @@ use ratatui::{
     Frame,
 };
 
-use cmrt_tui_core::patches::patch_stem;
+use cmrt_core::patch_stem;
 use cmrt_tui_core::theme::{MONOKAI_PINK, MONOKAI_YELLOW};
 
 use crate::input::HeavyPreview;

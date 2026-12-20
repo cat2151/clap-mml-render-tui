@@ -39,7 +39,7 @@ pub fn run_patch_role_report(cfg: &Config) -> Result<()> {
         crate::history::load_voicing_cache(),
         layers,
         source_refresh,
-        VoicingPolicies::from_config(cfg),
+        VoicingPolicies::from_catalog(patch_plugins.plugins().to_vec()),
     );
     voicing.prefetch_catalog_voicings(&pairs);
     let chord_catalog = cmrt_chord::ChordProgressionCatalog::default();
@@ -59,7 +59,7 @@ pub fn run_patch_role_report(cfg: &Config) -> Result<()> {
     print_skipped_section(&cmrt_runtime::skipped_catalog_plugins(cfg));
     print_patch_section(cfg, &pairs, &patch_plugins);
     print_role_section(&patch_roles, &patch_plugins);
-    let empty_rows = print_row_section(&ctx);
+    let empty_rows = print_row_section(&ctx, &patch_plugins);
 
     println!();
     if pairs.is_empty() {
@@ -199,7 +199,7 @@ fn per_plugin_counts(candidates: &[&str], patch_plugins: &PatchPlugins) -> Strin
         .join(" / ")
 }
 
-fn print_row_section(ctx: &GridSequencerContext<'_>) -> Vec<String> {
+fn print_row_section(ctx: &GridSequencerContext<'_>, patch_plugins: &PatchPlugins) -> Vec<String> {
     let mut empty = Vec::new();
     for chord_on in [true, false] {
         println!();
@@ -223,12 +223,19 @@ fn print_row_section(ctx: &GridSequencerContext<'_>) -> Vec<String> {
                 .and_then(|index| DrumRole::ALL.get(index))
                 .copied();
             let purpose = row_patch_purpose(row, chord_on, drum);
-            let count = candidates_for_purpose(ctx, purpose, &reserved).len();
+            let candidates = candidates_for_purpose(ctx, purpose, &reserved);
+            let count = candidates.len();
             println!(
                 "  行{row} {:<10} {:<11} {count:>6} 件",
                 row_label(row, chord_on, drum),
                 purpose_label(purpose)
             );
+            if purpose == GridPatchPurpose::Chord {
+                println!(
+                    "                       内訳: {}",
+                    per_plugin_counts(&candidates, patch_plugins)
+                );
+            }
             if count == 0 {
                 empty.push(format!(
                     "chord mode {} の行{row}（{}）",

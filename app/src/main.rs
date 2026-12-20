@@ -1,4 +1,4 @@
-use anyhow::Result;
+use anyhow::{Context, Result};
 use clap_mml_render_tui::{
     bass_voicing_inspect, config, config_editor, dexed_duplicates,
     dexed_duplicates::DexedDuplicatesRequest, guitar_articulation_events, live_chord_check,
@@ -129,14 +129,8 @@ fn run() -> Result<()> {
     // 配置先の項目だけを config.toml から読む。plugin も Config も使わない。
     if matches!(&action, CliAction::ExportPortable) {
         let summary = clap_mml_render_tui::patch_catalog_cache::export_portable()?;
-        let message = format!(
-            "portable/ を配置しました: files={} bytes={} path={}",
-            summary.file_count,
-            summary.byte_count,
-            summary.destination.display()
-        );
-        println!("{message}");
-        clap_mml_render_tui::logging::global_log_sink(&format!("export-portable: {message}"));
+        println!("{summary}");
+        clap_mml_render_tui::logging::global_log_sink(&format!("export-portable: {summary}"));
         return Ok(());
     }
 
@@ -207,6 +201,11 @@ fn run() -> Result<()> {
             summary.path.display(),
             summary.source_path.display()
         ));
+        let exported = clap_mml_render_tui::patch_catalog_cache::export_portable_if_configured()
+            .context("catalog は構築して保存しましたが、cat-music-patterns へ配置できませんでした。直した後に `cmrt export-portable` を実行してください")?;
+        if let Some(exported) = exported {
+            clap_mml_render_tui::patch_catalog_cache::report_progress(exported.to_string());
+        }
         return Ok(());
     }
 

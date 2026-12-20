@@ -32,7 +32,8 @@ use cmrt_tui_core::patch_catalog_cache::{catalog_notes, collect_patch_voicings};
 pub use measurement_store::MeasurementKind;
 use patch_metadata::describe_patches;
 pub use portable::export::{
-    default_config_block as export_portable_config_block, export_portable, ExportSummary,
+    default_config_block as export_portable_config_block, export_portable,
+    export_portable_if_configured, ExportSummary,
 };
 pub use progress::report as report_progress;
 

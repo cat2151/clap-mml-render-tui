@@ -99,7 +99,30 @@ fn missing_or_empty_key_shows_key_name_and_example() {
         let error = checkout_dir(text, config_path).unwrap_err().to_string();
         assert!(error.contains(CONFIG_KEY), "{error}");
         assert!(error.contains(CONFIG_EXAMPLE), "{error}");
+        assert_eq!(configured_checkout(text, config_path).unwrap(), None);
     }
+}
+
+#[test]
+fn building_exports_only_when_the_checkout_is_configured() {
+    let temp = TempDir::new("export_after_build");
+    let _env = crate::test_utils::set_local_dir_envs(&temp.0);
+    let portable = crate::patch_catalog_cache::portable::dir().unwrap();
+    write_file(&portable, "sfz/Piano.json", "piano");
+    let config_path = crate::config::config_file_path().unwrap();
+    let checkout = temp.0.join("checkout");
+    fs::create_dir_all(&checkout).unwrap();
+
+    assert_eq!(export_portable_if_configured().unwrap(), None);
+
+    let dir = checkout.to_string_lossy().replace('\\', "/");
+    fs::write(&config_path, format!("{CONFIG_KEY} = '{dir}'\n")).unwrap();
+    let summary = export_portable_if_configured().unwrap().unwrap();
+    assert_eq!(summary.file_count, 1);
+    assert_eq!(read_index(&summary.destination), ["sfz/Piano.json"]);
+
+    fs::write(&config_path, format!("{CONFIG_KEY} = '{dir}/absent'\n")).unwrap();
+    assert!(export_portable_if_configured().is_err());
 }
 
 #[test]

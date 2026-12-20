@@ -18,7 +18,9 @@
 
 1. `cmrt export-portable` は config.toml の `cat_music_patterns_dir` を読み、`portable/` を `<checkout>/cmrt-portable/` へ
    丸ごと入れ替えて配置し、`cmrt-portable/index.json`（`portable/` からの `/` 区切りの相対パスを辞書順に並べた目次）を書く。
-   項目は `Config` に足さず app が config.toml を直接読む。相対パス・存在しない dir はエラーにする
+   項目は `Config` に足さず app が config.toml を直接読む。相対パス・存在しない dir はエラーにする。
+   `cmrt build-patch-catalog-cache` も、保存を終えた後に同じ配置をする。項目が無い・空の PC では配置せずに正常終了し、
+   配置に失敗したときは catalog を残したままエラーで終える
 2. `cmrt_catalog_portable::prepare` は、`cache/catalog.json` が無いときだけ動く。
    local に `portable/` が無ければ目次に従って取得し、`portable/` とこの PC の plugin 一覧から `cc1.json`・`catalog.json` をこの順に書く。
    音色 file の走査も計測もしない。cmrt 以外のアプリは `prepare_with_cmrt_config()` を呼ぶ
@@ -43,6 +45,8 @@
 
 ## 理由
 
+- 構築の最後に配置するのは、配置を別の手作業にすると、作り直した catalog が cat-music-patterns に入らないまま残り、
+  別の PC が古い判定を取得するため。書くのは作業ツリーだけで、commit・push は user がする
 - 別の PC で計測しないのが user の要件。`portable/` は計測値を持ち、統合 catalog に足りないのはこの PC の置き場（`plugin_path`・`base`・`dirs`）だけなので、
   置き場の解決だけで組める。作者の PC では変換結果が構築の結果と `patches`（並び順まで）・`plugins`・`patch_voicings`・CC1 の全 record で一致した
 - 置き場は roots で足りる。全走査版は Sforzando だけで 17.7 秒かかり、roots は全 profile で約 1ms で `base`・`dirs` が一致した
@@ -69,6 +73,7 @@
 |---|---|
 | 版比較を cmrt の構築時だけにし、変換では `portable/` の判定をそのまま使う | 別の PC の plugin の版が違う判定を載せてしまう。費用は約 1 秒で小さい |
 | 変換で `catalog_plugins_detailed`（全走査版）を使う | 音色 file を走査し、Sforzando だけで 17.7 秒かかる |
+| 構築時は配置せず、古いことを警告だけする | 手作業が残り、警告を見落とすと同じ漏れになる。配置は数十 MB の file の写しで、構築に比べて軽い |
 | 取得の機能を各アプリに持たせる | user の要件（cmrt 側の crate を呼ぶだけ）。形式の追随も cmrt 側だけで済む |
 | cat-music-patterns が更新されたら取り直す | local に `portable/` が無いときだけ取得する、が user の指定 |
 | Surge XT 用 catalog の fallback を消す | 機能の削除にあたる。取得が失敗したときの保険として残す（user 承認） |

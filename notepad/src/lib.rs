@@ -107,7 +107,7 @@ pub(crate) struct TuiRenderStatus {
 fn render_job_name(mml: &str) -> String {
     NotepadScreen::extract_patch_phrase(mml).map_or_else(
         || "音色指定なし".to_string(),
-        |(patch_name, _)| cmrt_tui_core::patches::patch_stem(&patch_name).to_string(),
+        |(patch_name, _)| cmrt_core::patch_stem(&patch_name).to_string(),
     )
 }
 

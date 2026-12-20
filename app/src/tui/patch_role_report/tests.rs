@@ -204,3 +204,5 @@ fn the_report_classifies_with_the_same_selector_category_as_the_screen() {
         Some(PatchRole::Bass)
     );
 }
+
+mod installed_chord_rows;

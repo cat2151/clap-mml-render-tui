@@ -15,6 +15,7 @@
 0032 は catalog 構築で plugin ごとに同梱と手動導入を分けた file も書くこと。
 0033 は時間のかかる計測を計測データに貯め、`portable/` と統合 catalog をそこから毎回作ること。
 0034 は `patch-catalog/` を `cache/`・`portable/`・`measurements/` に分けること。
+0036 は CC1 で音程が変わるかを、接続を読める音色では接続から、読めない音色だけ音の比較で決めること。
 現行の操作と設定は、各画面の `?` help、生成される `config.toml`、`cmrt --help` にある。
 
 ここに載っている実装はすべて完了済み。
@@ -60,3 +61,4 @@ play-server 側（プラグインの実測仕様・実行時の設計）は
 | [0033](0033-measurements-feed-portable-and-catalog.md) | 時間のかかる計測は種類ごとの JSONL（計測データ）に貯めて無い行だけ測り、`portable/` と統合 catalog はそこから毎回作る。`portable/` から計測データへ取り込める |
 | [0034](0034-patch-catalog-layout.md) | `patch-catalog/` を `cache/`（生成物）・`portable/`（別の PC へ持って行く）・`measurements/`（計測の作業用）に分ける |
 | [0035](0035-portable-shared-via-cat-music-patterns.md) | `portable/` を cat-music-patterns で共有し、統合 catalog が無い PC では 4 アプリが取得して変換するだけにする（計測しない） |
+| [0036](0036-cc1-pitch-from-routing-then-audio.md) | CC1 で音程が変わるかは接続から決め、接続を読めない音色だけ CC1 = 0 と 127 の音で比べる |

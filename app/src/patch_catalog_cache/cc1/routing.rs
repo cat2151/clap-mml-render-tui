@@ -1,17 +1,25 @@
 use std::{collections::HashMap, fs, path::Path};
 
 use anyhow::{bail, ensure, Context, Result};
-use cmrt_core::{AudioPluginInfo, CoreConfig, PluginEntry, RealtimeRenderer};
+use cmrt_core::{AudioPluginInfo, Cc1Reach, CoreConfig, PluginEntry, RealtimeRenderer};
 use cmrt_tui_core::patch_catalog_cache::cc1::version::{
     verify_obxf_build, OBXF_PLUGIN_ID as OBXF, OBXF_VERSION,
 };
 use cmrt_tui_core::patch_catalog_cache::cc1::{Observation, RoutingClassification};
 
 mod dexed;
+mod nakst;
+mod six_sines;
 mod surge;
+mod u_he;
+mod vaporizer2;
 
 const DEXED: &str = "com.digital-suburban.dexed";
 const JC303: &str = "co.midilab.JC303";
+const SIX_SINES: &str = "org.baconpaul.six-sines";
+const TYRELLN6: &str = "com.u-he.TyrellN6";
+const ZEBRALETTE3: &str = "com.u-he.Zebralette3";
+const VAPORIZER2: &str = "com.vastdynamics.VAST2";
 const OBXF_REVISION: &str = "1223e6f7b209b9affa91331c26f39d4095a4088e";
 
 pub(super) struct Inspector<'a> {
@@ -27,6 +35,15 @@ enum Routing {
         wheel: String,
     },
     Surge,
+    Nakst {
+        synth: nakst::Synth,
+        bundle: String,
+    },
+    UHe {
+        product: &'static str,
+    },
+    SixSines,
+    Vaporizer2,
     Sforzando,
     Unresolved(String),
 }
@@ -46,7 +63,18 @@ impl<'a> Inspector<'a> {
                 wheel,
             }),
             "org.surge-synth-team.surge-xt" if version.starts_with("1.") => Ok(Routing::Surge),
+            nakst::ALTITUDE | nakst::APRICOT => {
+                nakst::verified_synth(id, version).map(|synth| Routing::Nakst {
+                    synth,
+                    bundle: info.plugin_path.clone(),
+                })
+            }
             "com.Plogue Art et Technologie, Inc.sforzando" => Ok(Routing::Sforzando),
+            TYRELLN6 | ZEBRALETTE3 => {
+                u_he::verified_product(id, version).map(|product| Routing::UHe { product })
+            }
+            SIX_SINES => six_sines::ensure_verified(version).map(|()| Routing::SixSines),
+            VAPORIZER2 => vaporizer2::ensure_verified(version).map(|()| Routing::Vaporizer2),
             _ => Err(anyhow::anyhow!(
                 "{id} {version}: verified CC1 routing decoder unavailable"
             )),
@@ -102,6 +130,22 @@ impl<'a> Inspector<'a> {
                 let (classification, evidence) = surge::observe(Path::new(path))?;
                 (self.version, classification, evidence)
             }
+            Routing::Nakst { synth, bundle } => {
+                let (classification, evidence) = synth.observe(bundle, path)?;
+                (self.version, classification, evidence)
+            }
+            Routing::UHe { product } => {
+                let (classification, evidence) = u_he::observe(product, Path::new(path))?;
+                (self.version, classification, evidence)
+            }
+            Routing::SixSines => {
+                let (classification, evidence) = six_sines::observe(Path::new(path))?;
+                (self.version, classification, evidence)
+            }
+            Routing::Vaporizer2 => {
+                let (classification, evidence) = vaporizer2::observe(Path::new(path))?;
+                (self.version, classification, evidence)
+            }
             Routing::Sforzando if cmrt_core::is_sfz_patch_path(path) => {
                 let files = cmrt_core::sfz_files_without_cc1(Path::new(path))?;
                 (
@@ -120,6 +164,15 @@ impl<'a> Inspector<'a> {
             classification,
             evidence,
         })
+    }
+}
+
+fn classification(reach: Cc1Reach) -> RoutingClassification {
+    match reach {
+        Cc1Reach::Unconnected => RoutingClassification::Unconnected,
+        Cc1Reach::NonPitch => RoutingClassification::NonPitchRouting,
+        Cc1Reach::Vibrato => RoutingClassification::Vibrato,
+        Cc1Reach::FixedPitch => RoutingClassification::FixedPitchChange,
     }
 }
 
