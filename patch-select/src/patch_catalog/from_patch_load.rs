@@ -60,7 +60,8 @@ fn catalog_entries(
     snapshot
         .audio_patches()
         .iter()
-        .map(|patch| {
+        .enumerate()
+        .map(|(index, patch)| {
             let plugin = snapshot
                 .patch_plugins()
                 .audio_info_for_ref(&patch.reference)
@@ -75,6 +76,10 @@ fn catalog_entries(
                 patch.selector_category.clone(),
             )
             .with_builtin_effects(builtin_effects_of(snapshot, patch));
+            let entry = match snapshot.known_mono().get(&index) {
+                Some(unmarked_category) => entry.with_known_mono(unmarked_category.clone()),
+                None => entry,
+            };
             match &patch.merged {
                 Some(merged) => entry.with_merged(merged.count, merged.names.clone()),
                 None => entry,

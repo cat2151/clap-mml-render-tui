@@ -1,37 +1,30 @@
 use anyhow::{ensure, Context, Result};
 use xmltree::{Element, XMLNode};
 
+/// CC1 の行き先を入り切りする parameter。全部切なら、range の値によらず CC1 は何も動かさない。
+const WHEEL_DESTINATIONS: [&str; 3] = ["modWheelPitch", "modWheelAmp", "modWheelEgBias"];
+
 pub(super) fn wheel_without_cc1(xml: &str) -> Result<String> {
-    // JUCE encodes binary attributes as base64:<name> without binding the
-    // prefix. Bind it for namespace-aware parsers before inspecting the state.
-    let xml = xml.replacen(
-        "<dexedState ",
-        "<dexedState xmlns:base64=\"urn:juce:base64\" ",
-        1,
-    );
     let state = Element::parse(xml.as_bytes())?;
-    ensure!(state.name == "dexedState", "unexpected Dexed state root");
-    let wheel = state
-        .attributes
-        .get("wheelMod")
-        .context("Dexed wheelMod is missing")?;
-    ensure!(
-        wheel.split_whitespace().eq(["0", "0", "0", "0"]),
-        "Dexed initialized wheelMod={wheel:?} requires audio verification"
-    );
-    let mappings = state
-        .get_child("midiCC")
-        .context("Dexed MIDI mapping state is missing")?;
-    for mapping in mappings.children.iter().filter_map(XMLNode::as_element) {
-        let cc = mapping
-            .attributes
-            .get("cc")
-            .context("Dexed MIDI mapping has no CC number")?
-            .parse::<u16>()?;
-        // Dexed packs the channel into the high byte of the controller number.
-        ensure!(cc & 0xff != 1, "Dexed has a learned MIDI CC1 mapping");
+    let parameters = state
+        .get_child("parameters")
+        .context("Dexed state has no parameters")?;
+    let mut evidence = Vec::new();
+    for id in WHEEL_DESTINATIONS {
+        let value = parameters
+            .children
+            .iter()
+            .filter_map(XMLNode::as_element)
+            .find(|parameter| parameter.attributes.get("id").map(String::as_str) == Some(id))
+            .and_then(|parameter| parameter.attributes.get("value"))
+            .with_context(|| format!("Dexed {id} is missing"))?;
+        ensure!(
+            value.parse::<f64>()? == 0.0,
+            "Dexed initialized {id}={value} requires audio verification"
+        );
+        evidence.push(format!("{id}={value}"));
     }
-    Ok(wheel.clone())
+    Ok(evidence.join(", "))
 }
 
 #[cfg(test)]

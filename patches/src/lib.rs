@@ -8,6 +8,7 @@
 
 mod grouping;
 mod layout;
+pub mod monophonic;
 mod naming;
 pub mod pitch_tracking;
 mod roles;

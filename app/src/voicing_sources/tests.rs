@@ -1,6 +1,7 @@
 use std::{fs, path::PathBuf};
 
 use super::*;
+use crate::realtime_play::PatchVoicing;
 
 use cmrt_tui_core::patch_plugins::{CatalogPlugin, PatchPlugins};
 
@@ -124,7 +125,7 @@ fn first_keyboard_entry_waits_for_missing_local_source() {
     let sources = SourceSet::new(&temp, "shared-source.json".to_string(), String::new());
     let refresh = spawn_refresh_for_test(sources);
 
-    let layers = refresh.load_for_keyboard();
+    let layers = refresh.load_layers();
 
     assert_eq!(
         layers.resolve(&VoicingCache::default(), "Leads/First.fxp"),
@@ -139,7 +140,7 @@ fn first_keyboard_entry_continues_when_source_is_unavailable() {
     let sources = SourceSet::new(&temp, "missing.json".to_string(), String::new());
     let refresh = spawn_refresh_for_test(sources);
 
-    let layers = refresh.load_for_keyboard();
+    let layers = refresh.load_layers();
 
     assert_eq!(
         layers.resolve(&VoicingCache::default(), "Leads/Missing.fxp"),
@@ -203,7 +204,7 @@ fn surge_only_sources_follow_the_whole_catalog() {
 #[test]
 fn layers_are_empty_without_sources() {
     assert_eq!(
-        VoicingSourceRefresh::disabled().load_for_keyboard(),
+        VoicingSourceRefresh::disabled().load_layers(),
         VoicingLayers::default()
     );
 }

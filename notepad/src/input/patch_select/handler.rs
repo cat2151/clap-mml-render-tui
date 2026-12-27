@@ -1,8 +1,10 @@
+use std::sync::Arc;
+
 use cmrt_patch_select::{PatchSelectAction, PAGE_STEP};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
-use crate::Mode;
 use crate::NotepadScreen;
+use crate::{Mode, PatchLoadState};
 
 /// 試聴後の先読みで優先する向き。音色一覧を上下に動かすキーだけが向きを持つ。
 fn navigation_delta(key_event: KeyEvent) -> Option<isize> {
@@ -111,6 +113,10 @@ impl<'a> NotepadScreen<'a> {
                 if let Err(error) = cmrt_history::save_mml_patch_filter_presets(&presets) {
                     *self.playback.session.play_state().lock().unwrap() =
                         crate::PlayState::Err(format!("Type の保存に失敗: {error}"));
+                } else if let PatchLoadState::Ready(snapshot) =
+                    &mut *self.patch_load_state.lock().unwrap()
+                {
+                    Arc::make_mut(snapshot).rebuild_patch_roles(&presets);
                 }
                 if preview.is_some() {
                     self.preview_selected_patch();

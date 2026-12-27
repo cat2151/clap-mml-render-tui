@@ -157,6 +157,19 @@ impl VoicingState {
         }
     }
 
+    /// 音色一覧の分類と同じ材料で、単音と分かっているか。この PC で弾いて得た判定は見ない。
+    pub(in crate::tui) fn is_known_mono(&self, patch: &str) -> bool {
+        let Some(plugin) = self.policies.plugin_for_patch(patch) else {
+            return false;
+        };
+        let voicing = match VoicingPolicy::for_plugin(&plugin) {
+            VoicingPolicy::Sources => self.layers.published(patch),
+            VoicingPolicy::AssumePoly => None,
+            VoicingPolicy::CatalogMetadata => self.catalog.voicing(&plugin, patch),
+        };
+        voicing == Some(PatchVoicing::Mono)
+    }
+
     /// adapterがcatalog metadataを提供するpatchを先読みする。
     pub(in crate::tui) fn prefetch_catalog_voicings(&self, pairs: &[(String, String)]) -> usize {
         self.catalog.prefetch(&self.policies.plugins, pairs)

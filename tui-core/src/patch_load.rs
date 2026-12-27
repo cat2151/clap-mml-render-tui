@@ -16,6 +16,8 @@ use cmrt_patches::{PatchRoleIndex, PatchRoleInput};
 use crate::patch_catalog_cache::cc1;
 use crate::patch_plugins::{CatalogPlugin, PatchPlugins};
 
+mod known_mono;
+
 /// catalog構築時に同じpatchを2回loadして得た計測結果。
 ///
 /// 画面が主に使うのは2回目の所要時間。各回のerrorもcacheへ残し、初回だけ失敗した
@@ -68,6 +70,8 @@ pub struct PatchCatalogSnapshot {
     role_presets: Vec<(String, String)>,
     catalog_notes: Vec<String>,
     load_measurements: BTreeMap<String, PatchLoadMeasurement>,
+    /// 単音と分かっている音色の index と、lead へ移す印を付ける前の category。
+    known_mono: BTreeMap<usize, Option<String>>,
     cc1_observations: Arc<BTreeMap<cmrt_core::PluginKey, BTreeMap<String, cc1::Record>>>,
     cc1_pitch_change_patches: Arc<BTreeSet<String>>,
 }
@@ -80,7 +84,26 @@ impl PatchCatalogSnapshot {
         catalog_notes: Vec<String>,
         load_measurements: BTreeMap<String, PatchLoadMeasurement>,
     ) -> Self {
-        let mut snapshot = Self {
+        let mut snapshot = Self::unclassified(
+            pairs,
+            audio_patches,
+            plugins,
+            catalog_notes,
+            load_measurements,
+        );
+        snapshot.rebuild_patch_roles(&[]);
+        snapshot
+    }
+
+    /// 分類索引が空のまま作る。[`Self::rebuild_patch_roles`] を呼ぶまで分類は引けない。
+    pub(crate) fn unclassified(
+        pairs: Vec<(String, String)>,
+        audio_patches: Vec<cmrt_core::AudioPatch>,
+        plugins: Vec<CatalogPlugin>,
+        catalog_notes: Vec<String>,
+        load_measurements: BTreeMap<String, PatchLoadMeasurement>,
+    ) -> Self {
+        Self {
             pairs,
             audio_patches,
             plugins: PatchPlugins::from_catalog(plugins),
@@ -88,11 +111,10 @@ impl PatchCatalogSnapshot {
             role_presets: Vec::new(),
             catalog_notes,
             load_measurements,
+            known_mono: BTreeMap::new(),
             cc1_observations: Arc::default(),
             cc1_pitch_change_patches: Arc::default(),
-        };
-        snapshot.rebuild_patch_roles(&[]);
-        snapshot
+        }
     }
 
     pub fn pairs(&self) -> &[(String, String)] {
@@ -113,27 +135,27 @@ impl PatchCatalogSnapshot {
     }
 
     /// Roleへ追加したユーザー正規表現を含め、TUI共有の分類索引を作り直す。
+    /// 単音と分かっている chord の音色（[`Self::set_known_mono`]）は lead へ入れる。
     pub fn rebuild_patch_roles(&mut self, user_presets: &[(String, String)]) {
+        self.remark_monophonic(user_presets);
         self.patch_roles = PatchRoleIndex::build(
-            self.pairs
-                .iter()
-                .enumerate()
-                .map(|(index, (display, normalized_display))| PatchRoleInput {
-                    display,
-                    normalized_display,
-                    selector_category: self
-                        .audio_patches
-                        .get(index)
-                        .and_then(|patch| patch.selector_category.as_deref()),
-                    plugin: self
-                        .audio_patches
-                        .get(index)
-                        .and_then(|patch| self.plugins.audio_info_for_ref(&patch.reference).ok())
-                        .map(|plugin| plugin.name.as_str()),
-                }),
+            (0..self.pairs.len()).map(|index| self.role_input(index)),
             user_presets,
         );
         self.role_presets = user_presets.to_vec();
+    }
+
+    fn role_input(&self, index: usize) -> PatchRoleInput<'_> {
+        let (display, normalized_display) = &self.pairs[index];
+        let patch = self.audio_patches.get(index);
+        PatchRoleInput {
+            display,
+            normalized_display,
+            selector_category: patch.and_then(|patch| patch.selector_category.as_deref()),
+            plugin: patch
+                .and_then(|patch| self.plugins.audio_info_for_ref(&patch.reference).ok())
+                .map(|plugin| plugin.name.as_str()),
+        }
     }
 
     /// 表示名以外の根拠（実測など）で決めた category で、`index` の音色の category を上書きする。
@@ -141,6 +163,9 @@ impl PatchCatalogSnapshot {
     pub fn set_selector_category(&mut self, index: usize, category: &str) {
         if let Some(patch) = self.audio_patches.get_mut(index) {
             patch.selector_category = Some(category.to_string());
+        }
+        if let Some(unmarked) = self.known_mono.get_mut(&index) {
+            *unmarked = Some(category.to_string());
         }
     }
 

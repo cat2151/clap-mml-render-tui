@@ -2,11 +2,11 @@ use super::*;
 
 #[test]
 fn measured_category_is_searchable_in_lead_and_absent_from_drum() {
-    let patches = vec![
+    let mut patches = vec![
         entry("01 PERCSYN", "Dexed", Some("pitched percussion")),
         entry("02 CLAP", "Dexed", None),
     ];
-    let roles = build_role_index(&patches, &[]);
+    let roles = build_role_index(&mut patches, &[]);
     let prepared = PreparedPresets::build(&patches, &[], &roles).unwrap();
     let lead = FilterGroup::ALL
         .iter()

@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::patch_load::{PatchCatalogSnapshot, PatchLoadMeasurement};
 use crate::patch_plugins::PatchPlugins;
+use crate::voicing_layers::VoicingLayers;
 
 pub mod atomic_write;
 pub mod cc1;
@@ -116,13 +117,38 @@ pub fn cache_file_path() -> Option<PathBuf> {
     cmrt_runtime::config_app_dir().map(|dir| dir.join(CACHE_RELATIVE_PATH))
 }
 
+/// Surge XT の mono/poly は、app が取得して控えた判定表から引く。
 pub fn load() -> Result<LoadedPatchCatalogCache> {
-    let path = cache_file_path().context("patch catalog cacheの保存先を取得できません")?;
-    load_from(&path)
+    let config_dir =
+        cmrt_runtime::config_app_dir().context("patch catalog cacheの保存先を取得できません")?;
+    let (layers, errors) = VoicingLayers::load_persisted(&config_dir);
+    let path = config_dir.join(CACHE_RELATIVE_PATH);
+    let mut loaded = read(&path, &layers, errors)?;
+    loaded.snapshot.rebuild_patch_roles(&[]);
+    Ok(loaded)
 }
 
 /// `load()` と同じ検査で、指定したパスの catalog を読む。
+/// Surge XT の判定表は読まないので、Surge XT の単音の音色は元の分類のまま残る。
 pub fn load_from(path: &Path) -> Result<LoadedPatchCatalogCache> {
+    let mut loaded = load_unclassified(path, &VoicingLayers::default())?;
+    loaded.snapshot.rebuild_patch_roles(&[]);
+    Ok(loaded)
+}
+
+/// 呼び出し側が取得した Surge XT の判定表で読み、分類索引は作らずに返す。
+/// 分類は、呼び出し側が [`PatchCatalogSnapshot::rebuild_patch_roles`] を呼ぶまで引けない。
+///
+/// 索引は全音色に正規表現を当てるので、直後に作り直す呼び出し側では二度手間になる。
+pub fn load_unclassified(path: &Path, layers: &VoicingLayers) -> Result<LoadedPatchCatalogCache> {
+    read(path, layers, Vec::new())
+}
+
+fn read(
+    path: &Path,
+    layers: &VoicingLayers,
+    voicing_errors: Vec<String>,
+) -> Result<LoadedPatchCatalogCache> {
     let bytes = fs::read(path)
         .with_context(|| format!("patch catalog cacheを読めません: {}", path.display()))?;
     let value: serde_json::Value = serde_json::from_slice(&bytes)
@@ -163,6 +189,7 @@ pub fn load_from(path: &Path) -> Result<LoadedPatchCatalogCache> {
     {
         anyhow::bail!("patch catalog cacheに2回目のload計測結果がありません: {display}");
     }
+    cache.catalog_notes.extend(voicing_errors);
     let patch_voicings = cache.patch_voicings;
     let mut load_measurements = BTreeMap::new();
     let audio_patches = cache
@@ -192,7 +219,7 @@ pub fn load_from(path: &Path) -> Result<LoadedPatchCatalogCache> {
             None
         }
     };
-    let mut snapshot = PatchCatalogSnapshot::new(
+    let mut snapshot = PatchCatalogSnapshot::unclassified(
         pairs,
         audio_patches,
         cache.plugins.into_iter().map(CatalogPlugin::from).collect(),
@@ -202,6 +229,8 @@ pub fn load_from(path: &Path) -> Result<LoadedPatchCatalogCache> {
     if let Some(cc1) = cc1 {
         snapshot.restore_cc1(cc1);
     }
+    let known_mono = voicings::known_mono_indices(&snapshot, &patch_voicings, layers);
+    snapshot.set_known_mono(known_mono);
     Ok(LoadedPatchCatalogCache {
         snapshot,
         patch_voicings,

@@ -358,7 +358,7 @@ fn abbreviated_instrument_names_get_their_labels() {
     }
 }
 
-/// `harp`・`synbass`・`vibra`は、別の楽器の略記が同じ綴りで始まる。
+/// `harp`・`synbass`・`vibra`・`horn`は、別の楽器の略記や別の語が同じ綴りで始まる。
 #[test]
 fn prefixes_shared_with_other_instruments_stay_apart() {
     let index = PatchRoleIndex::build(
@@ -366,6 +366,10 @@ fn prefixes_shared_with_other_instruments_stay_apart() {
             input("harpic 3", None),
             input("harpiano", None),
             input("synbassoon", None),
+            input("hornet_morph", None),
+            input("horney", None),
+            input("french horn", None),
+            input("horns 2", None),
             input("vibrato", None),
         ],
         &[],
@@ -374,6 +378,10 @@ fn prefixes_shared_with_other_instruments_stay_apart() {
     assert_eq!(index.preset_label_of("harpic 3"), None);
     assert_eq!(index.preset_label_of("harpiano"), None);
     assert_ne!(index.role_of("synbassoon"), Some(PatchRole::Bass));
+    assert_ne!(index.role_of("hornet_morph"), Some(PatchRole::Chord));
+    for horn in ["horney", "french horn", "horns 2"] {
+        assert_eq!(index.preset_label_of(horn), Some("brass"), "{horn}");
+    }
     assert_eq!(index.preset_label_of("vibrato"), None);
 }
 

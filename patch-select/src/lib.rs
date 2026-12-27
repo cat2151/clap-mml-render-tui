@@ -8,6 +8,7 @@ mod audition_select;
 pub mod auto_reverb;
 mod direct_select;
 pub mod line_program;
+pub mod monophonic;
 pub mod notes;
 mod patch_audition;
 mod patch_catalog;

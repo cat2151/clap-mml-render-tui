@@ -101,8 +101,8 @@ pub(crate) fn percussion_targets(inputs: &[TargetInput<'_>]) -> Vec<Target> {
 
 /// server の stdout から、最後に出た JSON を読む。
 ///
-/// plugin によっては stdout へ初期化ログを書く（Six Sines など）。JSON は server が最後に
-/// 整形して出すので、行頭から `{` だけの行（字下げした内側の object は除く）のうち最後のものから読む。
+/// plugin によっては stdout へログを書く（Six Sines は JSON の前、Altitude は後ろ）。JSON は
+/// server が整形して出すので、行頭から `{` だけの行（字下げした内側の object は除く）のうち最後のものから読む。
 fn parse_probe_stdout(stdout: &str) -> Result<ProbeReport> {
     let start = stdout
         .match_indices('\n')
@@ -116,7 +116,11 @@ fn parse_probe_stdout(stdout: &str) -> Result<ProbeReport> {
         })
         .max()
         .context("stdout に JSON がありません")?;
-    serde_json::from_str(&stdout[start..]).context("stdout の JSON を読めません")
+    serde_json::Deserializer::from_str(&stdout[start..])
+        .into_iter()
+        .next()
+        .context("stdout に JSON がありません")?
+        .context("stdout の JSON を読めません")
 }
 
 /// 1 音色の計測が失敗した理由。集計で種類ごとに数える。
@@ -158,8 +162,9 @@ impl std::fmt::Display for ProbeFailure {
 }
 
 fn probe(server_exe: &Path, display: &str) -> Result<ProbeReport, ProbeFailure> {
+    let patch = cmrt_core::wire_from_display(display);
     let mut child = Command::new(server_exe)
-        .args(["probe-pitch-tracking", "--patch", display, "--json"])
+        .args(["probe-pitch-tracking", "--patch", &patch, "--json"])
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

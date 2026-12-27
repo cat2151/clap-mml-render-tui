@@ -67,7 +67,7 @@ impl<'a> TuiApp<'a> {
     }
 
     pub(in crate::tui) fn start_keyboard(&mut self, patch: Option<String>) {
-        self.voicing.layers = self.voicing.source_refresh.load_for_keyboard();
+        self.voicing.layers = self.voicing.source_refresh.load_layers();
         let session = self.playback_session.begin();
         self.playback_session
             .set_play_state_if_current(session, PlayState::Idle);
@@ -86,7 +86,7 @@ impl<'a> TuiApp<'a> {
     }
 
     pub(in crate::tui) fn resume_keyboard(&mut self) {
-        self.voicing.layers = self.voicing.source_refresh.load_for_keyboard();
+        self.voicing.layers = self.voicing.source_refresh.load_layers();
         let session = self.playback_session.begin();
         self.playback_session
             .set_play_state_if_current(session, PlayState::Idle);

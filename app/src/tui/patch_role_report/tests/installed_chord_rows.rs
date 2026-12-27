@@ -58,16 +58,15 @@ fn no_mono_patch_of_the_installed_catalog_is_offered_to_the_chord_row() {
     assert!(tyrell.iter().all(|patch| !offered.contains(patch.as_str())));
     assert!(candidates.iter().all(|patch| !mono(patch)));
 
-    let kept_out: Vec<&str> = patch_roles
+    let left_in_chord: Vec<&str> = patch_roles
         .candidates(PatchRole::Chord)
         .iter()
         .map(String::as_str)
         .filter(|patch| mono(patch))
         .collect();
     eprintln!("offered: {}", per_plugin_counts(&candidates, &plugins));
-    eprintln!("kept out: {}", per_plugin_counts(&kept_out, &plugins));
     for patch in &tyrell {
         eprintln!("{patch}: {:?}", patch_roles.role_of(patch));
     }
-    assert!(!kept_out.is_empty() && kept_out.iter().all(|patch| !offered.contains(patch)));
+    assert!(left_in_chord.is_empty(), "{left_in_chord:?}");
 }

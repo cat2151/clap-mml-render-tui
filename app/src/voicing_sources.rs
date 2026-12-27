@@ -1,4 +1,4 @@
-//! keyboard用の共有voicing判定を取得し、設定ディレクトリへ永続化する。
+//! 共有voicing判定を取得し、設定ディレクトリへ永続化する。
 //!
 //! 取得とキャッシュの実務は [`crate::cached_source`] が持つ。ここは voicing 固有の
 //! 「shared / override の2層をどう読み、どう重ねるか」だけを扱う。
@@ -11,10 +11,11 @@ use std::{
 use anyhow::Result;
 #[cfg(test)]
 use cmrt_tui_core::patch_plugins::PatchPlugins;
+use cmrt_tui_core::voicing_layers::{OVERRIDE_RELATIVE_PATH, SHARED_RELATIVE_PATH};
 
-use crate::{
-    cached_source::CachedSource, config::Config, history::VoicingCache, realtime_play::PatchVoicing,
-};
+use crate::{cached_source::CachedSource, config::Config, history::VoicingCache};
+
+pub(crate) use cmrt_tui_core::voicing_layers::VoicingLayers;
 
 #[derive(Clone, Debug)]
 struct SourceSet {
@@ -55,12 +56,12 @@ impl SourceSet {
 
     fn new(config_dir: &Path, shared_source: String, override_source: String) -> Self {
         Self {
-            shared: CachedSource::new("shared", config_dir, shared_source, "voicing/shared.json"),
+            shared: CachedSource::new("shared", config_dir, shared_source, SHARED_RELATIVE_PATH),
             override_: CachedSource::new(
                 "override",
                 config_dir,
                 override_source,
-                "voicing/override.json",
+                OVERRIDE_RELATIVE_PATH,
             ),
         }
     }
@@ -69,21 +70,6 @@ impl SourceSet {
         [&self.shared, &self.override_]
             .into_iter()
             .any(CachedSource::missing_cache)
-    }
-}
-
-#[derive(Debug, Default, PartialEq, Eq)]
-pub(crate) struct VoicingLayers {
-    shared: VoicingCache,
-    override_: VoicingCache,
-}
-
-impl VoicingLayers {
-    pub(crate) fn resolve(&self, user: &VoicingCache, patch: &str) -> Option<PatchVoicing> {
-        self.override_
-            .get(patch)
-            .or_else(|| user.get(patch))
-            .or_else(|| self.shared.get(patch))
     }
 }
 
@@ -128,7 +114,7 @@ impl VoicingSourceRefresh {
         });
     }
 
-    pub(crate) fn load_for_keyboard(&self) -> VoicingLayers {
+    pub(crate) fn load_layers(&self) -> VoicingLayers {
         let Some(sources) = &self.sources else {
             return VoicingLayers::default();
         };

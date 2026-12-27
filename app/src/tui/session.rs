@@ -37,6 +37,7 @@ fn spawn_patch_loader(
     cfg: Arc<Config>,
     catalog_voicings: CatalogVoicings,
     effect_plugins: EffectPlugins,
+    voicing_sources: crate::voicing_sources::VoicingSourceRefresh,
 ) -> Arc<Mutex<PatchLoadState>> {
     // TUIはfile cacheを読むだけ。catalog走査と計測は明示的CLIだけが行う。
     let patch_load_state = Arc::new(Mutex::new(PatchLoadState::Loading));
@@ -46,7 +47,9 @@ fn spawn_patch_loader(
         // 表の取得（ネットワーク）を catalog の読込と並べて、一覧が出るまでの待ちを増やさない。
         let pitch_tracking = std::thread::spawn(crate::pitch_tracking_table::load);
         let prepare_error = prepare_from_portable(&cfg);
-        match crate::patch_catalog_cache::load() {
+        // 取得は起動時に始まっている。待つのは、控えがまだ無いときだけ。
+        let voicing_layers = voicing_sources.load_layers();
+        match crate::patch_catalog_cache::load_unclassified(&voicing_layers) {
             Ok(cache) => {
                 let (mut snapshot, cached_voicings) = cache.into_parts();
                 apply_pitch_tracking(&mut snapshot, pitch_tracking.join());
@@ -259,7 +262,7 @@ impl<'a> TuiApp<'a> {
         let restore_keyboard = active_screen == crate::screen_switch::PrimaryScreen::Keyboard;
         let voicing_source_refresh = crate::voicing_sources::VoicingSourceRefresh::spawn(cfg);
         let voicing_layers = if restore_keyboard {
-            voicing_source_refresh.load_for_keyboard()
+            voicing_source_refresh.load_layers()
         } else {
             crate::voicing_sources::VoicingLayers::default()
         };
@@ -275,6 +278,7 @@ impl<'a> TuiApp<'a> {
             Arc::clone(&cfg_arc),
             catalog_voicings.clone(),
             effect_plugins.clone(),
+            voicing_source_refresh.clone(),
         );
         let grid_bpm_range =
             bpm_range_from_history(grid_sequencer_bpm_range, super::grid_sequencer::BPM);

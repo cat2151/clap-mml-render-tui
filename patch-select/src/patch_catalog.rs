@@ -5,6 +5,8 @@ mod from_patch_load;
 pub(crate) use from_patch_load::patch_has_builtin_effects;
 pub use from_patch_load::{host_patch_catalog, HostPatchCatalog};
 
+use cmrt_patches::PatchRoleInput;
+
 /// selector が受け取る、plugin 非依存の音色一覧スナップショット。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum PatchCatalogSnapshot {
@@ -25,6 +27,10 @@ pub struct PatchCatalogEntry {
     plugin_sort_key: String,
     selector_category: Option<String>,
     normalized_selector_category: Option<String>,
+    /// 単音と分かっているか。判定が無い音色は `false`。
+    known_mono: bool,
+    /// `known_mono` の行の、lead へ移す印を付ける前の category。
+    unmarked_category: Option<String>,
     /// この行へまとめた同じ音の patch の件数（自身を含む）。まとめていなければ 1。
     merged_count: usize,
     /// まとめた patch の名前。別名でも検索できるよう、絞り込みの対象にする。
@@ -53,6 +59,8 @@ impl PatchCatalogEntry {
             plugin_sort_key: plugin_sort_key.to_lowercase(),
             selector_category,
             normalized_selector_category,
+            known_mono: false,
+            unmarked_category: None,
             merged_count: 1,
             merged_names: Vec::new(),
             has_builtin_effects: true,
@@ -71,9 +79,42 @@ impl PatchCatalogEntry {
 
     /// Apply host-verified category metadata without losing aliases/effect flags.
     pub fn with_selector_category(mut self, category: String) -> Self {
-        self.normalized_selector_category = Some(category.to_lowercase());
-        self.selector_category = Some(category);
+        self.unmarked_category = self.known_mono.then(|| category.clone());
+        self.set_category(Some(category));
         self
+    }
+
+    /// 単音と分かっている行にする。`unmarked_category` は lead へ移す印を付ける前の category。
+    /// 印は [`crate::monophonic::mark_monophonic`] が付け直す。
+    pub fn with_known_mono(mut self, unmarked_category: Option<String>) -> Self {
+        self.known_mono = true;
+        self.unmarked_category = unmarked_category;
+        self
+    }
+
+    pub(crate) fn is_known_mono(&self) -> bool {
+        self.known_mono
+    }
+
+    pub(crate) fn set_category(&mut self, category: Option<String>) {
+        self.normalized_selector_category = category.as_deref().map(str::to_lowercase);
+        self.selector_category = category;
+    }
+
+    pub(crate) fn restore_unmarked_category(&mut self) {
+        if self.known_mono {
+            self.set_category(self.unmarked_category.clone());
+        }
+    }
+
+    /// 分類索引へ渡す形。
+    pub(crate) fn role_input(&self) -> PatchRoleInput<'_> {
+        PatchRoleInput {
+            display: &self.display,
+            normalized_display: &self.normalized_display,
+            selector_category: self.selector_category(),
+            plugin: Some(&self.plugin_sort_key),
+        }
     }
 
     /// 同じ音の patch をこの行へまとめた件数と名前を付ける。

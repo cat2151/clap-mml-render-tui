@@ -5,12 +5,11 @@
 
 use std::collections::{HashMap, HashSet};
 
-use classify::{
-    builtin_label_within_role, classify_role, levels, without_ignored_levels, CompiledRole,
-};
+pub(crate) use classify::RoleRules;
+use classify::{builtin_label_within_role, levels, without_ignored_levels};
 use condition::{is_valid_condition, Condition};
 
-use crate::pitch_tracking::PITCHED_PERCUSSION;
+use crate::monophonic::MONOPHONIC;
 pub use condition::{plugin_slug, PluginTerm};
 
 #[derive(Clone, Copy, Debug, Hash, PartialEq, Eq)]
@@ -152,7 +151,8 @@ macro_rules! strings_words {
 /// brassの楽器語。全pluginで共通に使う。
 macro_rules! brass_words {
     () => {
-        r"\b(?:trumpet|brass|trombone|horn|tuba|flugelhorn|euphonium|cornet|brs|synbrass|synbrs|tpt)"
+        // `horn`の後ろの`et`は`Hornet`（音色名）を外すため。
+        r"\b(?:trumpet|brass|trombone|horn(?:$|[^e]|e(?:$|[^t]))|tuba|flugelhorn|euphonium|cornet|brs|synbrass|synbrs|tpt)"
     };
 }
 
@@ -210,6 +210,7 @@ const BUILTIN_PRESETS: &[PatchRolePreset] = &[
         r"\bpitched\s?percussion\b",
     ),
     preset(PatchRole::Lead, "bell", r"\bbell"),
+    preset(PatchRole::Lead, MONOPHONIC, r"\bmonophonic\b"),
     preset(PatchRole::Drum, "kick", KICK_PATTERN),
     preset(PatchRole::Drum, "snare", SNARE_PATTERN),
     preset(PatchRole::Drum, "hi-hat", HIHAT_PATTERN),
@@ -278,12 +279,8 @@ impl PatchRoleIndex {
         user_presets: &[(String, String)],
     ) -> Self {
         let user_presets = normalize_user_role_presets(user_presets.to_vec());
-        let cascade = CASCADE.map(|role| compile_role(role, &user_presets));
+        let rules = RoleRules::new(&user_presets);
         let drum_patterns = DrumPatchRole::ALL.map(|role| Condition::compile(role.pattern()));
-        let builtin_conditions: Vec<(&PatchRolePreset, Condition)> = BUILTIN_PRESETS
-            .iter()
-            .map(|preset| (preset, Condition::compile(preset.pattern)))
-            .collect();
         let mut index = Self::default();
         for entry in entries {
             let levels = levels(entry);
@@ -292,16 +289,7 @@ impl PatchRoleIndex {
                 normalized_display: &normalized_display,
                 ..entry
             };
-            let (mut role, decided_by) = classify_role(&levels, fallback, &cascade);
-            // Explicit host-provided category: measured melodic percussion must
-            // not lose to the general percussion word. Triggered stays first.
-            let measured = role != PatchRole::Triggered
-                && entry
-                    .selector_category
-                    .is_some_and(|category| category.eq_ignore_ascii_case(PITCHED_PERCUSSION));
-            if measured {
-                role = PatchRole::Lead;
-            }
+            let (role, decided_by, moved_label) = rules.decide(&levels, fallback);
             index.by_display.insert(entry.display.to_string(), role);
             let label = if role == PatchRole::Drum {
                 let drum_role = classify_drum_role(fallback, &drum_patterns);
@@ -315,10 +303,10 @@ impl PatchRoleIndex {
                     DrumPatchRole::HiHat => "hi-hat",
                     DrumPatchRole::Percussion => "percussion",
                 })
-            } else if measured {
-                Some(measured_label(fallback, &builtin_conditions))
+            } else if moved_label.is_some() {
+                moved_label
             } else {
-                builtin_label_within_role(decided_by, fallback, role, &builtin_conditions)
+                builtin_label_within_role(decided_by, fallback, role, &rules.builtin_conditions)
             };
             if let Some(label) = label {
                 index
@@ -360,20 +348,6 @@ impl PatchRoleIndex {
     }
 }
 
-/// 実測で移した音色の欄。名前で楽器が分かるmallet・bellは、その欄を優先する。
-fn measured_label(
-    fallback: PatchRoleInput<'_>,
-    builtin_conditions: &[(&PatchRolePreset, Condition)],
-) -> &'static str {
-    let by_name = PatchRoleInput {
-        selector_category: None,
-        ..fallback
-    };
-    builtin_label_within_role(None, by_name, PatchRole::Lead, builtin_conditions)
-        .filter(|label| matches!(*label, "mallet" | "bell"))
-        .unwrap_or(PITCHED_PERCUSSION)
-}
-
 /// Drum内の部位を1つだけ決める。具体的な部位語を全体から探し、残りはPercussion。
 /// categoryがPercussionでも、音色名のKick・Snare・Hatを優先する。
 fn classify_drum_role(
@@ -386,22 +360,6 @@ fn classify_drum_role(
         .take(3)
         .find(|(_, condition)| condition.matches(entry))
         .map_or(DrumPatchRole::Percussion, |(drum_role, _)| drum_role)
-}
-
-fn compile_role(role: PatchRole, user_presets: &[(String, String)]) -> CompiledRole {
-    let alternatives = BUILTIN_PRESETS
-        .iter()
-        .filter(|preset| preset.role == role)
-        .map(|preset| preset.pattern)
-        .chain(
-            user_presets
-                .iter()
-                .filter(move |(key, _)| PatchRole::from_key(key) == role)
-                .map(|(_, pattern)| pattern.as_str()),
-        )
-        .map(Condition::compile)
-        .collect();
-    CompiledRole { role, alternatives }
 }
 
 pub fn normalize_user_role_presets(user_presets: Vec<(String, String)>) -> Vec<(String, String)> {

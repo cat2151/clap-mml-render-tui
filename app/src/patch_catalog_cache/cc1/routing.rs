@@ -2,9 +2,6 @@ use std::{collections::HashMap, fs, path::Path};
 
 use anyhow::{bail, ensure, Context, Result};
 use cmrt_core::{AudioPluginInfo, Cc1Reach, CoreConfig, PluginEntry, RealtimeRenderer};
-use cmrt_tui_core::patch_catalog_cache::cc1::version::{
-    verify_obxf_build, OBXF_PLUGIN_ID as OBXF, OBXF_VERSION,
-};
 use cmrt_tui_core::patch_catalog_cache::cc1::{Observation, RoutingClassification};
 
 mod dexed;
@@ -15,12 +12,14 @@ mod u_he;
 mod vaporizer2;
 
 const DEXED: &str = "com.digital-suburban.dexed";
-const JC303: &str = "co.midilab.JC303";
+const DEXED_VERSION: &str = "1.1.1";
+const OBXF: &str = "org.surge-synth-team.OB-Xf";
+const OBXF_VERSION: &str = "1.1.1.723";
 const SIX_SINES: &str = "org.baconpaul.six-sines";
 const TYRELLN6: &str = "com.u-he.TyrellN6";
 const ZEBRALETTE3: &str = "com.u-he.Zebralette3";
 const VAPORIZER2: &str = "com.vastdynamics.VAST2";
-const OBXF_REVISION: &str = "1223e6f7b209b9affa91331c26f39d4095a4088e";
+const OBXF_REVISION: &str = "eb037a7";
 
 pub(super) struct Inspector<'a> {
     version: &'a str,
@@ -29,7 +28,6 @@ pub(super) struct Inspector<'a> {
 
 enum Routing {
     Obxf,
-    Jc303,
     Dexed {
         cartridges: HashMap<String, Result<(), String>>,
         wheel: String,
@@ -56,12 +54,13 @@ impl<'a> Inspector<'a> {
         entry: &PluginEntry,
     ) -> Self {
         let routing = match id {
-            OBXF => verify_obxf_build(version, &info.plugin_path).map(|()| Routing::Obxf),
-            JC303 if version == "0.12.3" => Ok(Routing::Jc303),
-            DEXED if version == "1.0.1" => dexed_wheel(info, entry).map(|wheel| Routing::Dexed {
-                cartridges: HashMap::new(),
-                wheel,
-            }),
+            OBXF if version == OBXF_VERSION => Ok(Routing::Obxf),
+            DEXED if version == DEXED_VERSION => {
+                dexed_wheel(info, entry).map(|wheel| Routing::Dexed {
+                    cartridges: HashMap::new(),
+                    wheel,
+                })
+            }
             "org.surge-synth-team.surge-xt" if version.starts_with("1.") => Ok(Routing::Surge),
             nakst::ALTITUDE | nakst::APRICOT => {
                 nakst::verified_synth(id, version).map(|synth| Routing::Nakst {
@@ -96,17 +95,9 @@ impl<'a> Inspector<'a> {
             Routing::Obxf => {
                 ensure!(Path::new(path).is_file(), "OB-Xf preset is missing: {path}");
                 (
-                    OBXF_VERSION,
-                    Vibrato,
-                    format!("OB-Xf {OBXF_REVISION}: CC1 -> processModWheelSmoothed -> vibratoAmount -> vibratoLFO -> oscillator pitch (instrument-wide MIDI routing)"),
-                )
-            }
-            Routing::Jc303 => {
-                ensure!(Path::new(path).is_file(), "JC303 preset is missing: {path}");
-                (
                     self.version,
-                    Unconnected,
-                    "JC303 abac3b353a8eb505a45cbc884112da9e8b9b5888: processBlock handles notes and All Notes Off. CC1 is unhandled for every preset.".into(),
+                    Vibrato,
+                    format!("OB-Xf {OBXF_REVISION}: CC1 -> processModWheel -> modWheelSmoother -> vibratoAmount -> vibratoLFO -> oscillator pitch (instrument-wide MIDI routing)"),
                 )
             }
             Routing::Dexed { cartridges, wheel } => {
@@ -123,7 +114,7 @@ impl<'a> Inspector<'a> {
                 (
                     self.version,
                     Unconnected,
-                    format!("Dexed bce5deee7c41bf5515b806d0b7de8b5c0bb49467: initialized CLAP state wheelMod={wheel:?} (range, pitch, amp, EG), no CC1 MIDI mapping. Program {} in the validated cartridge is loaded by voice SysEx, which has no controller configuration fields.", program.program_index),
+                    format!("Dexed {DEXED_VERSION}: initialized CLAP state {wheel}. CC1 is handled before learned MIDI mappings. Program {} in the validated cartridge is loaded by voice SysEx, which has no controller configuration fields.", program.program_index),
                 )
             }
             Routing::Surge => {

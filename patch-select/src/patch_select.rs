@@ -209,6 +209,16 @@ impl<'a> PatchSelect<'a> {
             .map(|index| self.all[*index].display())
     }
 
+    /// Role `group`（[`FilterGroup::ALL`] の位置）の `ALL` に並ぶ音色名。
+    #[cfg(test)]
+    pub(crate) fn role_patches(&self, group: usize) -> Vec<String> {
+        self.prepared_presets.for_role(group)[0]
+            .matches
+            .iter()
+            .map(|&index| self.all[index].display().to_string())
+            .collect()
+    }
+
     fn selected_filter_group(&self) -> FilterGroup {
         self.presets()[self.preset_cursor].group
     }

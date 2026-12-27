@@ -3,6 +3,7 @@
 use std::borrow::Cow;
 
 use anyhow::Result;
+use cmrt_patches::monophonic::{monophonic_chord_indices, MonophonicCandidate, MONOPHONIC};
 use cmrt_patches::{PatchRole, PatchRoleIndex, PatchRoleInput};
 use cmrt_tui_core::{patch_load::PatchLoadState, patch_plugins::PatchPlugins};
 
@@ -17,24 +18,8 @@ use crate::config::Config;
 pub fn run_patch_role_report(cfg: &Config) -> Result<()> {
     let pairs = crate::patches::collect_patch_pairs(cfg)?;
     let patch_plugins = PatchPlugins::from_config(cfg);
-    let selector_categories = selector_categories(&pairs, &patch_plugins);
-    let patch_roles = PatchRoleIndex::build(
-        pairs.iter().zip(&selector_categories).map(
-            |((display, normalized_display), selector_category)| PatchRoleInput {
-                display,
-                normalized_display,
-                selector_category: selector_category.as_deref(),
-                plugin: patch_plugins
-                    .for_patch(display)
-                    .ok()
-                    .map(|plugin| plugin.name.as_str()),
-            },
-        ),
-        &crate::history::load_mml_patch_filter_presets(),
-    );
-
     let source_refresh = crate::voicing_sources::VoicingSourceRefresh::spawn(cfg);
-    let layers = source_refresh.load_for_keyboard();
+    let layers = source_refresh.load_layers();
     let voicing = VoicingState::new(
         crate::history::load_voicing_cache(),
         layers,
@@ -42,6 +27,12 @@ pub fn run_patch_role_report(cfg: &Config) -> Result<()> {
         VoicingPolicies::from_catalog(patch_plugins.plugins().to_vec()),
     );
     voicing.prefetch_catalog_voicings(&pairs);
+    let patch_roles = classify(
+        &pairs,
+        &patch_plugins,
+        &crate::history::load_mml_patch_filter_presets(),
+        |display| voicing.is_known_mono(display),
+    );
     let chord_catalog = cmrt_chord::ChordProgressionCatalog::default();
     let patch_load = PatchLoadState::ready(pairs.clone());
     let ctx = GridSequencerContext {
@@ -75,6 +66,48 @@ pub fn run_patch_role_report(cfg: &Config) -> Result<()> {
     }
     println!("判定: すべての行に用途別候補があります。");
     Ok(())
+}
+
+/// 画面と同じく、単音と分かっているchordの音色をleadへ移した分類索引。
+fn classify(
+    pairs: &[(String, String)],
+    patch_plugins: &PatchPlugins,
+    user_presets: &[(String, String)],
+    is_known_mono: impl Fn(&str) -> bool,
+) -> PatchRoleIndex {
+    let mut categories = selector_categories(pairs, patch_plugins);
+    let moved = {
+        let candidates: Vec<_> = role_inputs(pairs, &categories, patch_plugins)
+            .map(|role| MonophonicCandidate {
+                mono: is_known_mono(role.display),
+                role,
+            })
+            .collect();
+        monophonic_chord_indices(&candidates, user_presets)
+    };
+    for index in moved {
+        categories[index] = Some(MONOPHONIC.to_string());
+    }
+    PatchRoleIndex::build(role_inputs(pairs, &categories, patch_plugins), user_presets)
+}
+
+fn role_inputs<'a>(
+    pairs: &'a [(String, String)],
+    categories: &'a [Option<String>],
+    patch_plugins: &'a PatchPlugins,
+) -> impl Iterator<Item = PatchRoleInput<'a>> {
+    pairs
+        .iter()
+        .zip(categories)
+        .map(|((display, normalized_display), category)| PatchRoleInput {
+            display,
+            normalized_display,
+            selector_category: category.as_deref(),
+            plugin: patch_plugins
+                .for_patch(display)
+                .ok()
+                .map(|plugin| plugin.name.as_str()),
+        })
 }
 
 /// 画面と同じ`selector_category`を、pluginのadapterから引き直す。

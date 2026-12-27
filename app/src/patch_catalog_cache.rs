@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use anyhow::{Context, Result};
 use cmrt_runtime::{CatalogPlugin, Config, SkippedCatalogPlugin};
 use cmrt_tui_core::patch_load::PatchLoadMeasurement;
+use cmrt_tui_core::voicing_layers::VoicingLayers;
 
 use measurements::collect_patch_load_measurements;
 #[cfg(test)]
@@ -301,6 +302,12 @@ pub fn prepare_from_portable(cfg: &Config) -> Result<Prepared> {
 pub fn load() -> Result<LoadedPatchCatalogCache> {
     let path = cache_file_path().context("patch catalog cacheの保存先を取得できません")?;
     load_from(&path)
+}
+
+/// 分類索引を作らずに読む。呼び出し側が `rebuild_patch_roles` を呼ぶこと。
+pub(crate) fn load_unclassified(layers: &VoicingLayers) -> Result<LoadedPatchCatalogCache> {
+    let path = cache_file_path().context("patch catalog cacheの保存先を取得できません")?;
+    cmrt_tui_core::patch_catalog_cache::load_unclassified(&path, layers)
 }
 
 #[cfg(test)]

@@ -308,6 +308,8 @@ impl<'a> PatchAuditionSelect<'a> {
             }
             PatchSelectAction::SaveUserPresets { presets, preview } => {
                 self.filter_presets.clone_from(&presets);
+                // 足す前の正規表現で作った索引なので捨て、次に開くときに作り直させる。
+                self.role_index = PatchRoleIndex::default();
                 PatchSelectOutcome::SavePresets { presets, preview }
             }
             PatchSelectAction::SaveAutoReverb { rules, preview } => {

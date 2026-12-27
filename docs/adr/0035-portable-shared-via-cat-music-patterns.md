@@ -29,7 +29,7 @@
 3. plugin 一覧は `cmrt_runtime::catalog_plugin_roots`（載せる/外すの判定は構築と共有し、置き場は roots だけで解決）で得る
 4. 行を残すのは「この PC の plugin 一覧で route した plugin key が行の key と一致し、load 計測があり、display が重複しない」行だけ。
    音色 file の有無では絞らない
-5. CC1 判定は、この PC の plugin の DLL を 1 回ずつ開いて読んだ版（OB-Xf は構築と同じ `assessed_version`）が
+5. CC1 判定は、この PC の plugin の DLL を 1 回ずつ開いて読んだ版が
    `portable/` の判定の `plugin_version` と一致するときだけ `cc1.json` に入れる。版を読めない plugin の行は全部判定なし
 6. `patch_voicings` は `portable/` の行から組む。`catalog_notes` は外した plugin の案内だけ（drum kit の計測失敗は `portable/` に無いので出さない）
 7. 取得に 1 file でも失敗したら再試行せず、`portable/` も統合 catalog も書かずにエラーを返す（次の起動でまた試す）。

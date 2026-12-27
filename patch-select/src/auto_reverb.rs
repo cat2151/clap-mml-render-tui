@@ -51,6 +51,7 @@ const DEFAULT_EFFECTS: &[(&str, Option<(&str, &str)>)] = &[
     ("bell", Some((HALL, "Medium Clear Hall"))),
     ("mallet", Some((HALL, "Medium Clear Hall"))),
     ("pitched percussion", Some((HALL, "Medium Clear Hall"))),
+    ("monophonic", Some((HALL, "Medium Clear Hall"))),
     ("lead ユーザー追加", Some((HALL, "Medium Clear Hall"))),
     ("synth", Some((ROOM, "Large Clear Room"))),
     ("atmosphere", Some((HALL, "Large Clear Hall"))),

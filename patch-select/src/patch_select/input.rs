@@ -166,7 +166,7 @@ impl PatchSelect<'_> {
         if self.user_presets.len() == previous_len {
             return PatchSelectAction::Continue;
         }
-        self.role_index = build_role_index(&self.all, &self.user_presets);
+        self.role_index = build_role_index(&mut self.all, &self.user_presets);
         if let Some(panel) = self.auto_reverb.as_mut() {
             panel.set_user_presets(&self.user_presets);
         }

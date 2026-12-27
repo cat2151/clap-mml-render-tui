@@ -31,6 +31,7 @@ pub mod text_filter;
 pub mod text_input;
 pub mod theme;
 pub mod ui;
+pub mod voicing_layers;
 pub mod wav_io;
 
 pub use play_state::PlayState;

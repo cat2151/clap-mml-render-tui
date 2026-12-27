@@ -1,6 +1,7 @@
 use super::*;
 
 mod drum_sequencer;
+mod installed_catalog;
 
 #[test]
 fn daily_daw_is_saved_and_restored_as_the_cold_start_screen() {

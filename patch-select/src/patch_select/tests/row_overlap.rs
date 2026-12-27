@@ -29,7 +29,7 @@ fn row_overlaps(prepared: &PreparedPresets, all: &[PatchCatalogEntry]) -> BTreeM
 }
 
 fn prepare(patches: &[PatchCatalogEntry]) -> PreparedPresets {
-    let roles = build_role_index(patches, &[]);
+    let roles = build_role_index(&mut patches.to_vec(), &[]);
     PreparedPresets::build(patches, &[], &roles).unwrap()
 }
 

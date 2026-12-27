@@ -4,6 +4,7 @@
 - 決定者: user（TyrellN6・OB-Xf・Altitude・Apricot・Zebralette3 の単音の音色を mono と判定し、和音の行で選ばないこと）。
   duo を mono に数えないことは AI の提案で、user が承認した。確かめていない版の扱いは AI の設計
 - 関連: [0007](0007-patch-role-defaults-three-layers.md) /
+  [0037](0037-known-mono-chord-patches-are-lead.md)（単音と分かっている chord の音色を lead へ移す） /
   play-server `docs/adr/0005-dexed-mono-mode-is-poly.md` /
   play-server `docs/adr/0014-vvp-as-clap-state.md` /
   play-server `docs/adr/0016-audio-plugin-catalog-api.md`
@@ -91,4 +92,4 @@ Sforzando・Niner・Floe には mono の音色があるが、どれも和音行�
 | play-server `core-lib/src/audio_plugin/voicing/tests.rs` | 読めない音色を poly とみなしている、`.h2p` を別の製品として読んでいる |
 | play-server `core-lib/src/render/tests/mono_patches.rs`（ignored、実 plugin） | factory 音色の mono の件数が変わった |
 | `app/src/tui/voicing/tests.rs::a_three_plugin_catalog_reads_each_patch_form_its_own_way` | 3 方針の引き分けが壊れた |
-| `app/src/tui/patch_role_report/tests/installed_chord_rows.rs`（ignored、実 catalog） | mono の音色が和音行の候補に出る |
+| `app/src/tui/patch_role_report/tests/installed_chord_rows.rs`（ignored、実 catalog） | mono の音色が chord role か和音行の候補に残る |

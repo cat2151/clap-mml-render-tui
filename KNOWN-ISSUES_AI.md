@@ -8,3 +8,4 @@
 - Altitude か Apricot を新しい版へ更新した後、grid sequencer の和音の行で、和音でなく 1 音しか鳴らない音色が選ばれることがある（確かめた版以外では、全音色を poly とみなす）
 - 長い build の直後など、音色ファイルをしばらく読んでいないときに catalog を作り直すと、いつもより 20 秒ほど長くかかることがある（mono を読む処理が、最初の 1 回だけ 25 秒、2 回目からは 0.5 秒だった。理由は確かめていない）
 - `cargo test` で loop-browser の `typing_a_filter_query_stays_under_the_keystroke_budget` がたまに落ちる（1 打鍵 50 ms の時間の予算を超える。単独で 3 回走らせると通る。ほかの build と重なったときの負荷と見ているが、確かめていない）
+- cmrt を一度も起動していない PC では、cat-plugin-player・repl-plugin-player の Chord 欄と audio-plugin-keyboard の `Rnd: chord` に、Surge XT の `Solo Violin` のような 1 音しか鳴らない音色が出る（Surge XT の mono の判定表を取得するのは cmrt だけ。cmrt を 1 回起動すると直る）

@@ -5,10 +5,10 @@ use std::{
     sync::Arc,
 };
 
-use cmrt_patches::{DrumPatchRole, PatchRole, PatchRoleIndex, PatchRoleInput};
+use cmrt_patches::{DrumPatchRole, PatchRole, PatchRoleIndex};
 use cmrt_tui_core::patch_load::PatchLoadMeasurement;
 
-use crate::PatchCatalogEntry;
+use crate::{monophonic::mark_monophonic, PatchCatalogEntry};
 
 use super::{
     filter::filter_candidates,
@@ -182,17 +182,11 @@ impl PreparedPresets {
     }
 }
 
+/// `all` の単音の印も `user_presets` に合わせて付け直す。
 pub(super) fn build_role_index(
-    all: &[PatchCatalogEntry],
+    all: &mut [PatchCatalogEntry],
     user_presets: &[(String, String)],
 ) -> PatchRoleIndex {
-    PatchRoleIndex::build(
-        all.iter().map(|patch| PatchRoleInput {
-            display: patch.display(),
-            normalized_display: patch.normalized_display(),
-            selector_category: patch.selector_category(),
-            plugin: Some(patch.plugin_sort_key()),
-        }),
-        user_presets,
-    )
+    mark_monophonic(all, user_presets);
+    PatchRoleIndex::build(all.iter().map(PatchCatalogEntry::role_input), user_presets)
 }

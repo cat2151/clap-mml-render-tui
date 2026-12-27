@@ -1,13 +1,72 @@
 //! 表示パスの階層を近い順に遡る、Role・Drum部位・labelの判定。
 
-use super::{condition::Condition, PatchRole, PatchRoleInput, PatchRolePreset};
+use super::{
+    condition::Condition, PatchRole, PatchRoleInput, PatchRolePreset, BUILTIN_PRESETS, CASCADE,
+};
+use crate::{monophonic::MONOPHONIC, pitch_tracking::PITCHED_PERCUSSION};
 
-pub(super) struct CompiledRole {
-    pub(super) role: PatchRole,
-    pub(super) alternatives: Vec<Condition>,
+/// 1音色ずつRoleを決める、compile済みの規則。
+pub(crate) struct RoleRules {
+    cascade: [CompiledRole; CASCADE.len()],
+    pub(super) builtin_conditions: Vec<(&'static PatchRolePreset, Condition)>,
+}
+
+impl RoleRules {
+    /// `user_presets`は[`super::normalize_user_role_presets`]を通した物。
+    pub(crate) fn new(user_presets: &[(String, String)]) -> Self {
+        Self {
+            cascade: CASCADE.map(|role| CompiledRole::new(role, user_presets)),
+            builtin_conditions: BUILTIN_PRESETS
+                .iter()
+                .map(|preset| (preset, Condition::compile(preset.pattern)))
+                .collect(),
+        }
+    }
+
+    pub(crate) fn role_of(&self, entry: PatchRoleInput<'_>) -> PatchRole {
+        let normalized_display = without_ignored_levels(entry.normalized_display);
+        let fallback = PatchRoleInput {
+            normalized_display: &normalized_display,
+            ..entry
+        };
+        self.decide(&levels(entry), fallback).0
+    }
+
+    /// Role、それを決めた階層、印でleadへ移したときの欄。
+    pub(super) fn decide<'a>(
+        &self,
+        levels: &[&'a str],
+        fallback: PatchRoleInput<'_>,
+    ) -> (PatchRole, Option<&'a str>, Option<&'static str>) {
+        let (role, decided_by) = classify_role(levels, fallback, &self.cascade);
+        let moved_label = moved_to_lead_label(role, fallback, &self.builtin_conditions);
+        let role = moved_label.map_or(role, |_| PatchRole::Lead);
+        (role, decided_by, moved_label)
+    }
+}
+
+struct CompiledRole {
+    role: PatchRole,
+    alternatives: Vec<Condition>,
 }
 
 impl CompiledRole {
+    fn new(role: PatchRole, user_presets: &[(String, String)]) -> Self {
+        let alternatives = BUILTIN_PRESETS
+            .iter()
+            .filter(|preset| preset.role == role)
+            .map(|preset| preset.pattern)
+            .chain(
+                user_presets
+                    .iter()
+                    .filter(move |(key, _)| PatchRole::from_key(key) == role)
+                    .map(|(_, pattern)| pattern.as_str()),
+            )
+            .map(Condition::compile)
+            .collect();
+        Self { role, alternatives }
+    }
+
     fn matches(&self, entry: PatchRoleInput<'_>) -> bool {
         self.alternatives
             .iter()
@@ -52,7 +111,7 @@ pub(super) fn without_ignored_levels(normalized_display: &str) -> String {
 }
 
 /// Roleと、それを決めた階層。階層で決まらなければ階層は`None`。
-pub(super) fn classify_role<'a>(
+fn classify_role<'a>(
     levels: &[&'a str],
     fallback: PatchRoleInput<'_>,
     cascade: &[CompiledRole],
@@ -98,4 +157,38 @@ pub(super) fn builtin_label_within_role(
                 }
         })
         .map(|(preset, _)| preset.label)
+}
+
+/// categoryが「名前でなく別の根拠でleadへ移した」印のとき、leadの中の欄。印でなければ`None`。
+///
+/// 印は名前にもユーザー定義presetにも負けない。Triggeredだけは印より優先する。
+fn moved_to_lead_label(
+    role: PatchRole,
+    fallback: PatchRoleInput<'_>,
+    builtin_conditions: &[(&PatchRolePreset, Condition)],
+) -> Option<&'static str> {
+    if role == PatchRole::Triggered {
+        return None;
+    }
+    let category = fallback.selector_category?;
+    if category.eq_ignore_ascii_case(MONOPHONIC) {
+        return Some(MONOPHONIC);
+    }
+    category
+        .eq_ignore_ascii_case(PITCHED_PERCUSSION)
+        .then(|| pitched_percussion_label(fallback, builtin_conditions))
+}
+
+/// 実測で移した打楽器の欄。名前で楽器が分かるmallet・bellは、その欄を優先する。
+fn pitched_percussion_label(
+    fallback: PatchRoleInput<'_>,
+    builtin_conditions: &[(&PatchRolePreset, Condition)],
+) -> &'static str {
+    let by_name = PatchRoleInput {
+        selector_category: None,
+        ..fallback
+    };
+    builtin_label_within_role(None, by_name, PatchRole::Lead, builtin_conditions)
+        .filter(|label| matches!(*label, "mallet" | "bell"))
+        .unwrap_or(PITCHED_PERCUSSION)
 }

@@ -7,6 +7,7 @@ mod navigation;
 mod overlay_switch;
 mod prefetch;
 mod preview;
+mod role_pattern;
 mod selection;
 mod startup;
 

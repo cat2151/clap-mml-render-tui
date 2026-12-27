@@ -40,7 +40,7 @@ fn inspect(preset: &Element) -> Result<(RoutingClassification, String)> {
         .get("revision")
         .context("Surge FXP has no revision")?;
     ensure!(
-        preset.name == "patch" && (9..=26).contains(&revision.parse::<u8>()?),
+        preset.name == "patch" && (9..=31).contains(&revision.parse::<u8>()?),
         "unverified Surge FXP revision {revision}"
     );
     ensure!(

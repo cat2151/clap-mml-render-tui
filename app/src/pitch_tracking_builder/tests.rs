@@ -159,6 +159,12 @@ fn probe_stdout_is_read_after_plugin_log_lines() {
 }
 
 #[test]
+fn probe_stdout_is_read_when_the_plugin_logs_after_the_json() {
+    let stdout = "{\n  \"tracks_keyboard\": true,\n  \"observations\": []\n}\nsample ready\n";
+    assert!(parse_probe_stdout(stdout).unwrap().tracks_keyboard);
+}
+
+#[test]
 fn probe_stdout_without_json_is_an_error() {
     assert!(parse_probe_stdout("plugin log only\n").is_err());
 }

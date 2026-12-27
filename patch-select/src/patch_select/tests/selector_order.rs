@@ -13,7 +13,7 @@ fn selector_order_follows_the_preset_pane_of_every_role() {
         entry("Warm Pad", "Plugin", None),
         entry("Acid Bass", "Plugin", None),
     ];
-    let roles = build_role_index(&patches, &[]);
+    let roles = build_role_index(&mut patches, &[]);
     crate::sort_for_selector(&mut patches, |entry| preset_rank(&roles, entry.display()));
     let names: Vec<_> = patches.iter().map(PatchCatalogEntry::display).collect();
     assert_eq!(names[..2], ["Acid Bass", "Sub Bass"], "{names:?}");
